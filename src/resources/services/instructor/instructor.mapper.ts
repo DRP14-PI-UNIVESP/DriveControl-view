@@ -1,0 +1,34 @@
+import type { IInstructorDomainDTO } from './dtos/instructor.domain.dto';
+import type { IInstructorPersistenceDTO } from './dtos/instructor.persistence.dto';
+
+class InstructorMapper {
+  toDomain(persistence: IInstructorPersistenceDTO): IInstructorDomainDTO {
+    return {
+      id: persistence.id,
+      userId: persistence.user_id,
+      name: persistence.name,
+      email: persistence.email,
+      licenseNumber: persistence.license_number,
+      category: persistence.category,
+      licenseStatus: persistence.license_status,
+      rating: persistence.rating,
+      totalLessons: persistence.total_lessons,
+    };
+  }
+
+  toPersistence(domain: IInstructorDomainDTO): IInstructorPersistenceDTO {
+    return {
+      id: domain.id,
+      user_id: domain.userId,
+      name: domain.name,
+      email: domain.email,
+      license_number: domain.licenseNumber,
+      category: domain.category,
+      license_status: domain.licenseStatus,
+      rating: domain.rating,
+      total_lessons: domain.totalLessons,
+    };
+  }
+}
+
+export const instructorMapper = new InstructorMapper();
