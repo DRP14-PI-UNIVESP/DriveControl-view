@@ -7,16 +7,13 @@ import { SigninView } from './signin.view';
 import type { ISigninFormValues } from './signin.model';
 
 export function SigninPage() {
-  const { signin, user } = useAuth();
+  const { signin } = useAuth();
   const navigate = useNavigate();
 
   const handleSubmit = async (values: ISigninFormValues) => {
     try {
-      await signin(values);
-      // Redirect based on role after signin updates user context
-      // We read from the updated user in the next tick via navigation
-      const role = user?.role;
-      if (role === 'INSTRUCTOR') {
+      const auth = await signin(values);
+      if (auth.role === 'INSTRUCTOR') {
         void navigate(ROUTES.INSTRUCTOR_DASHBOARD, { replace: true });
       } else {
         void navigate(ROUTES.STUDENT_PROFILE, { replace: true });

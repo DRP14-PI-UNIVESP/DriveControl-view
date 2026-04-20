@@ -2,7 +2,7 @@ import type { IHttpClient } from '@/lib/http-client';
 import { vehicleMapper } from './vehicle.mapper';
 import type { IVehicleDomainDTO } from './dtos/vehicle.domain.dto';
 import type { IVehiclePersistenceDTO } from './dtos/vehicle.persistence.dto';
-import type { ICreateVehicleInput, IListVehiclesByOwnerParams } from './vehicle.type';
+import type { ICreateVehicleInput, IListVehiclesByOwnerParams, IUpdateVehicleStatusInput } from './vehicle.type';
 
 export class VehicleService {
   private readonly httpClient: IHttpClient;
@@ -23,6 +23,11 @@ export class VehicleService {
 
   async create(input: ICreateVehicleInput): Promise<IVehicleDomainDTO> {
     const response = await this.httpClient.post<IVehiclePersistenceDTO>('/vehicles', input);
+    return vehicleMapper.toDomain(response.data);
+  }
+
+  async updateStatus(id: string, input: IUpdateVehicleStatusInput): Promise<IVehicleDomainDTO> {
+    const response = await this.httpClient.patch<IVehiclePersistenceDTO>(`/vehicles/${id}/status`, input);
     return vehicleMapper.toDomain(response.data);
   }
 }

@@ -9,6 +9,7 @@ import { SignupInstructorPage } from '@/components/pages/signup/instructor/signu
 import { InstructorSearchPage } from '@/components/pages/instructor-search/instructor-search.component';
 import { StudentProfilePage } from '@/components/pages/student-profile/student-profile.component';
 import { InstructorDashboardPage } from '@/components/pages/instructor-dashboard/instructor-dashboard.component';
+import { InstructorVehiclesPage } from '@/components/pages/instructor-vehicles/instructor-vehicles.component';
 
 export const router = createBrowserRouter([
   // Public routes
@@ -58,6 +59,16 @@ export const router = createBrowserRouter([
       <ProtectedRoute allowedRoles={['INSTRUCTOR']}>
         <DriveControlAppShell>
           <InstructorDashboardPage />
+        </DriveControlAppShell>
+      </ProtectedRoute>
+    ),
+  },
+  {
+    path: ROUTES.INSTRUCTOR_VEHICLES,
+    element: (
+      <ProtectedRoute allowedRoles={['INSTRUCTOR']}>
+        <DriveControlAppShell>
+          <InstructorVehiclesPage />
         </DriveControlAppShell>
       </ProtectedRoute>
     ),

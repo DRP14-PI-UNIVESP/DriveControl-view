@@ -16,6 +16,7 @@ export function useAppShellViewModel() {
   const navLinks = user?.role === 'INSTRUCTOR'
     ? [
         { label: 'Dashboard', href: ROUTES.INSTRUCTOR_DASHBOARD },
+        { label: 'Meus Veículos', href: ROUTES.INSTRUCTOR_VEHICLES },
       ]
     : [
         { label: 'Instrutores', href: ROUTES.INSTRUCTOR_SEARCH },

@@ -28,6 +28,8 @@ import {
   IconShieldCheck,
   IconUser,
 } from '@tabler/icons-react';
+import { Link } from 'react-router-dom';
+import { ROUTES } from '@/constants/routes.constant';
 import type { IInstructorDashboardViewProps } from './instructor-dashboard.model';
 
 const CATEGORY_OPTIONS = [
@@ -210,7 +212,12 @@ export function InstructorDashboardView({
             <Paper shadow="xs" radius="md" p="xl">
               <Group justify="space-between" mb="lg">
                 <Title order={3}>Dados do Instrutor</Title>
-                <Button variant="outline" size="sm" onClick={openEditModal}>Editar</Button>
+                <Group>
+                  <Button component={Link} to={ROUTES.INSTRUCTOR_VEHICLES} variant="light" size="sm">
+                    Cadastrar veículo
+                  </Button>
+                  <Button variant="outline" size="sm" onClick={openEditModal}>Editar</Button>
+                </Group>
               </Group>
               <Stack gap="sm">
                 <Group><Text fw={600} w={180}>Nome:</Text><Text>{instructor?.name}</Text></Group>

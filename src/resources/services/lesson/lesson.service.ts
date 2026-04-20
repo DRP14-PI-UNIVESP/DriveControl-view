@@ -2,7 +2,7 @@ import type { IHttpClient } from '@/lib/http-client';
 import { lessonMapper } from './lesson.mapper';
 import type { ILessonDomainDTO } from './dtos/lesson.domain.dto';
 import type { ILessonPersistenceDTO } from './dtos/lesson.persistence.dto';
-import type { ICompleteLessonInput, ICreateLessonInput } from './lesson.type';
+import type { ICompleteLessonInput, ICreateLessonInput, IListLessonsParams } from './lesson.type';
 
 export class LessonService {
   private readonly httpClient: IHttpClient;
@@ -11,18 +11,17 @@ export class LessonService {
     this.httpClient = httpClient;
   }
 
-  async listByStudent(studentId: string): Promise<ILessonDomainDTO[]> {
-    const response = await this.httpClient.get<ILessonPersistenceDTO[]>('/lessons', {
-      params: { studentId },
-    });
+  async list(params?: IListLessonsParams): Promise<ILessonDomainDTO[]> {
+    const response = await this.httpClient.get<ILessonPersistenceDTO[]>('/lessons', { params });
     return response.data.map((item) => lessonMapper.toDomain(item));
   }
 
+  async listByStudent(studentId: string): Promise<ILessonDomainDTO[]> {
+    return this.list({ studentId });
+  }
+
   async listByInstructor(instructorId: string): Promise<ILessonDomainDTO[]> {
-    const response = await this.httpClient.get<ILessonPersistenceDTO[]>('/lessons', {
-      params: { instructorId },
-    });
-    return response.data.map((item) => lessonMapper.toDomain(item));
+    return this.list({ instructorId });
   }
 
   async create(input: ICreateLessonInput): Promise<ILessonDomainDTO> {

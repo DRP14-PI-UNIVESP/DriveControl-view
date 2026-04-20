@@ -59,10 +59,11 @@ export function AuthProvider({ children }: IAuthProviderProps) {
       });
   }, []);
 
-  const signin = useCallback(async (data: ISigninInput): Promise<void> => {
+  const signin = useCallback(async (data: ISigninInput): Promise<IAuthDomainDTO> => {
     const auth = await authService.signin(data);
     localStorage.setItem(TOKEN_KEY, auth.token);
     setUser(auth);
+    return auth;
   }, []);
 
   const signout = useCallback(() => {

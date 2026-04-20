@@ -12,3 +12,8 @@ export interface ICompleteLessonInput {
   notes?: string;
   difficulties?: string;
 }
+
+export interface IListLessonsParams {
+  studentId?: string;
+  instructorId?: string;
+}

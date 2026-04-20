@@ -6,7 +6,7 @@ export interface IAuthContext {
   user: IAuthDomainDTO | null;
   isAuthenticated: boolean;
   isLoading: boolean;
-  signin(data: ISigninInput): Promise<void>;
+  signin(data: ISigninInput): Promise<IAuthDomainDTO>;
   signout(): void;
 }
 
