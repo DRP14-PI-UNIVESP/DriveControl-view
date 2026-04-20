@@ -12,3 +12,7 @@ export interface IListVehiclesByOwnerParams {
   ownerId: string;
   ownerType: IVehicleOwnerType;
 }
+
+export interface IUpdateVehicleStatusInput {
+  status: 'APPROVED' | 'REJECTED';
+}

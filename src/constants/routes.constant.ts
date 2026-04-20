@@ -6,6 +6,7 @@ export const ROUTES = {
   INSTRUCTOR_SEARCH: '/instructors',
   STUDENT_PROFILE: '/profile/student',
   INSTRUCTOR_DASHBOARD: '/dashboard/instructor',
+  INSTRUCTOR_VEHICLES: '/dashboard/instructor/vehicles',
 } as const;
 
 export type IRoute = (typeof ROUTES)[keyof typeof ROUTES];

@@ -30,4 +30,9 @@ export class StudentService {
     const response = await this.httpClient.put<IStudentPersistenceDTO>(`/students/${id}`, input);
     return studentMapper.toDomain(response.data);
   }
+
+  async getStats(id: string): Promise<Record<string, unknown>> {
+    const response = await this.httpClient.get<Record<string, unknown>>(`/students/${id}/stats`);
+    return response.data;
+  }
 }
