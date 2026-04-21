@@ -19,8 +19,8 @@ export function useInstructorDashboardViewModel({
   const [isCompleteModalOpen, { open: openCompleteModal, close: closeCompleteModal }] = useDisclosure(false);
 
   const { data: instructor, isPending: isInstructorLoading } = useQuery({
-    queryKey: instructorQueryKeys.detail(user?.id ?? ''),
-    queryFn: () => instructorService.getById(user?.id ?? ''),
+    queryKey: instructorQueryKeys.me(),
+    queryFn: () => instructorService.getMe(),
     enabled: !!user?.id,
   });
 
@@ -31,7 +31,7 @@ export function useInstructorDashboardViewModel({
   });
 
   const updateMutation = useMutation({
-    mutationFn: (input: { name?: string; category?: string }) =>
+    mutationFn: (input: { name?: string; categories?: string[] }) =>
       instructorService.update(instructor?.id ?? '', input),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: instructorQueryKeys.detail(user?.id ?? '') });

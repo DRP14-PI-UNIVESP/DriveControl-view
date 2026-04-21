@@ -17,8 +17,8 @@ export function useInstructorVehiclesViewModel({
   const queryClient = useQueryClient();
 
   const { data: instructor } = useQuery({
-    queryKey: instructorQueryKeys.detail(user?.id ?? ''),
-    queryFn: () => instructorService.getById(user?.id ?? ''),
+    queryKey: instructorQueryKeys.me(),
+    queryFn: () => instructorService.getMe(),
     enabled: !!user?.id,
   });
 

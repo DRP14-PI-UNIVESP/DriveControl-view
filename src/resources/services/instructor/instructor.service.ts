@@ -19,6 +19,11 @@ export class InstructorService {
     return items.map((item) => instructorMapper.toDomain(item));
   }
 
+  async getMe(): Promise<IInstructorDomainDTO> {
+    const response = await this.httpClient.get<IInstructorPersistenceDTO>('/instructors/me');
+    return instructorMapper.toDomain(response.data);
+  }
+
   async getById(id: string): Promise<IInstructorDomainDTO> {
     const response = await this.httpClient.get<IInstructorPersistenceDTO>(`/instructors/${id}`);
     return instructorMapper.toDomain(response.data);

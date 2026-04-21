@@ -4,9 +4,9 @@ import {
   Button,
   Center,
   Flex,
+  MultiSelect,
   Paper,
   PasswordInput,
-  Select,
   Stack,
   Text,
   TextInput,
@@ -52,12 +52,12 @@ export function SignupInstructorView({ form, isSubmitting, handleSubmit }: ISign
                 required
                 {...form.getInputProps('licenseNumber')}
               />
-              <Select
-                label="Categoria habilitada"
-                placeholder="Selecione a categoria"
+              <MultiSelect
+                label="Categorias habilitadas"
+                placeholder="Selecione as categorias"
                 data={INSTRUCTOR_CATEGORY_OPTIONS}
                 required
-                {...form.getInputProps('category')}
+                {...form.getInputProps('categories')}
               />
               <PasswordInput
                 label="Senha"

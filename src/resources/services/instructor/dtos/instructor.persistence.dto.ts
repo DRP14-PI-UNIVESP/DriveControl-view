@@ -4,7 +4,7 @@ export interface IInstructorPersistenceDTO {
   name: string;
   email: string;
   license_number: string;
-  category: string;
+  categories: string[];
   license_status: string;
   rating?: number;
   total_lessons?: number;

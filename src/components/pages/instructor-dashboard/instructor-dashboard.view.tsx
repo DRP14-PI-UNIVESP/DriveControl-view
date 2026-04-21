@@ -8,7 +8,7 @@ import {
   Modal,
   NumberInput,
   Paper,
-  Select,
+  MultiSelect,
   SimpleGrid,
   Skeleton,
   Stack,
@@ -71,7 +71,7 @@ function EditProfileModal({
   const form = useForm({
     initialValues: {
       name: instructor?.name ?? '',
-      category: instructor?.category ?? '',
+      categories: instructor?.categories ?? [],
     },
   });
 
@@ -80,7 +80,7 @@ function EditProfileModal({
       <form onSubmit={form.onSubmit((v) => onSave(v))}>
         <Flex direction="column" gap="md">
           <TextInput label="Nome" {...form.getInputProps('name')} />
-          <Select label="Categoria" data={CATEGORY_OPTIONS} {...form.getInputProps('category')} />
+          <MultiSelect label="Categorias" data={CATEGORY_OPTIONS} {...form.getInputProps('categories')} />
           <Button type="submit" loading={isSaving}>Salvar alterações</Button>
         </Flex>
       </form>
@@ -223,7 +223,7 @@ export function InstructorDashboardView({
                 <Group><Text fw={600} w={180}>Nome:</Text><Text>{instructor?.name}</Text></Group>
                 <Group><Text fw={600} w={180}>E-mail:</Text><Text>{instructor?.email}</Text></Group>
                 <Group><Text fw={600} w={180}>Nº da CNH:</Text><Text>{instructor?.licenseNumber}</Text></Group>
-                <Group><Text fw={600} w={180}>Categoria:</Text><Badge>{instructor?.category}</Badge></Group>
+                <Group><Text fw={600} w={180}>Categorias:</Text><Group gap={4}>{instructor?.categories.map((cat) => <Badge key={cat}>{cat}</Badge>)}</Group></Group>
                 <Group><Text fw={600} w={180}>Status:</Text><Badge color="green">{instructor?.licenseStatus}</Badge></Group>
               </Stack>
             </Paper>
@@ -299,7 +299,7 @@ export function InstructorDashboardView({
                     <IconAlertCircle size={18} />
                   </ThemeIcon>
                   <Stack gap={2}>
-                    <Text fw={600}>Categoria: {instructor?.category ?? '—'}</Text>
+                    <Text fw={600}>Categorias: {instructor?.categories.join(', ') ?? '—'}</Text>
                     <Text size="sm" c="dimmed">Autorizado para ensinar veículos desta categoria</Text>
                   </Stack>
                 </Group>

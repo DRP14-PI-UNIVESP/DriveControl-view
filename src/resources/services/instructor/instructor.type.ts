@@ -9,7 +9,7 @@ export interface ICreateInstructorInput {
   email: string;
   password: string;
   licenseNumber: string;
-  category: string;
+  categories: string[];
 }
 
 export type IUpdateInstructorInput = Partial<Omit<ICreateInstructorInput, 'password'>>;
