@@ -2,7 +2,7 @@ import type { IHttpClient } from '@/lib/http-client';
 import { lessonMapper } from './lesson.mapper';
 import type { ILessonDomainDTO } from './dtos/lesson.domain.dto';
 import type { ILessonPersistenceDTO } from './dtos/lesson.persistence.dto';
-import type { ICompleteLessonInput, ICreateLessonInput, IListLessonsParams } from './lesson.type';
+import type { ICompleteLessonInput, ICreateLessonInput, ICreateLessonByInstructorInput, IListLessonsParams } from './lesson.type';
 
 export class LessonService {
   private readonly httpClient: IHttpClient;
@@ -26,6 +26,11 @@ export class LessonService {
 
   async create(input: ICreateLessonInput): Promise<ILessonDomainDTO> {
     const response = await this.httpClient.post<ILessonPersistenceDTO>('/lessons', input);
+    return lessonMapper.toDomain(response.data);
+  }
+
+  async createByInstructor(input: ICreateLessonByInstructorInput): Promise<ILessonDomainDTO> {
+    const response = await this.httpClient.post<ILessonPersistenceDTO>('/lessons/instructor', input);
     return lessonMapper.toDomain(response.data);
   }
 

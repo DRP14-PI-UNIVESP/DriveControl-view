@@ -7,6 +7,15 @@ export interface ICreateLessonInput {
   notes?: string;
 }
 
+export interface ICreateLessonByInstructorInput {
+  studentEmail: string;
+  vehicleId: string;
+  date: string;
+  startTime: string;
+  durationMinutes: number;
+  notes?: string;
+}
+
 export interface ICompleteLessonInput {
   rating: number;
   notes?: string;

@@ -9,6 +9,7 @@ import {
   NumberInput,
   Paper,
   MultiSelect,
+  Select,
   SimpleGrid,
   Skeleton,
   Stack,
@@ -20,12 +21,16 @@ import {
   ThemeIcon,
 } from '@mantine/core';
 import { useForm } from '@mantine/form';
+import { DatePicker, DatePickerInput } from '@mantine/dates';
+import dayjs from 'dayjs';
 import {
   IconAlertCircle,
   IconBook,
+  IconCalendar,
   IconChartBar,
   IconCheck,
   IconShieldCheck,
+  IconTrash,
   IconUser,
 } from '@tabler/icons-react';
 import { Link } from 'react-router-dom';
@@ -54,6 +59,14 @@ const STATUS_LABEL: Record<string, string> = {
   COMPLETED: 'Concluída',
   CANCELLED: 'Cancelada',
 };
+
+const DURATION_OPTIONS = [
+  { value: '30', label: '30 minutos' },
+  { value: '45', label: '45 minutos' },
+  { value: '60', label: '1 hora' },
+  { value: '90', label: '1h 30min' },
+  { value: '120', label: '2 horas' },
+];
 
 function EditProfileModal({
   opened,
@@ -132,6 +145,141 @@ function CompleteLessonModal({
   );
 }
 
+function OpenSlotModal({
+  opened,
+  onClose,
+  selectedDate,
+  onCreate,
+  isCreating,
+}: {
+  opened: boolean;
+  onClose: () => void;
+  selectedDate: string | null;
+  onCreate: IInstructorDashboardViewProps['createAvailability'];
+  isCreating: boolean;
+}) {
+  const form = useForm({
+    initialValues: {
+      date: selectedDate ?? '',
+      startTime: '08:00',
+      durationMinutes: '60',
+      notes: '',
+    },
+    validate: {
+      date: (v) => (!v ? 'Data obrigatória' : null),
+      startTime: (v) => (!/^\d{2}:\d{2}$/.test(v) ? 'Use o formato HH:MM' : null),
+      durationMinutes: (v) => (!v ? 'Selecione a duração' : null),
+    },
+  });
+
+  const handleSubmit = form.onSubmit((values) => {
+    onCreate({
+      date: values.date,
+      startTime: values.startTime,
+      durationMinutes: Number(values.durationMinutes),
+      notes: values.notes || undefined,
+    });
+  });
+
+  return (
+    <Modal opened={opened} onClose={onClose} title="Abrir Horário" centered>
+      <form onSubmit={handleSubmit}>
+        <Flex direction="column" gap="md">
+          <DatePickerInput
+            label="Data"
+            placeholder="Selecione a data"
+            locale="pt-BR"
+            valueFormat="DD/MM/YYYY"
+            {...form.getInputProps('date')}
+          />
+          <TextInput label="Horário de início" placeholder="HH:MM" {...form.getInputProps('startTime')} />
+          <Select
+            label="Duração"
+            data={DURATION_OPTIONS}
+            {...form.getInputProps('durationMinutes')}
+          />
+          <Textarea label="Observações" placeholder="Opcional" {...form.getInputProps('notes')} />
+          <Button type="submit" loading={isCreating}>Abrir horário</Button>
+        </Flex>
+      </form>
+    </Modal>
+  );
+}
+
+function ScheduleLessonModal({
+  opened,
+  onClose,
+  availability,
+  vehicles,
+  onCreate,
+  isCreating,
+}: {
+  opened: boolean;
+  onClose: () => void;
+  availability: IInstructorDashboardViewProps['selectedAvailability'];
+  vehicles: IInstructorDashboardViewProps['vehicles'];
+  onCreate: IInstructorDashboardViewProps['createLessonByInstructor'];
+  isCreating: boolean;
+}) {
+  const vehicleOptions = vehicles.map((v) => ({
+    value: v.id,
+    label: `${v.brand} ${v.model} — ${v.plate}`,
+  }));
+
+  const form = useForm({
+    initialValues: {
+      studentEmail: '',
+      vehicleId: '',
+      date: availability?.date ?? '',
+      startTime: availability?.startTime ?? '',
+      durationMinutes: String(availability?.durationMinutes ?? 60),
+      notes: '',
+    },
+    validate: {
+      studentEmail: (v) => (!v ? 'E-mail do aluno obrigatório' : null),
+      vehicleId: (v) => (!v ? 'Selecione um veículo' : null),
+    },
+  });
+
+  const handleSubmit = form.onSubmit((values) => {
+    onCreate({
+      studentEmail: values.studentEmail,
+      vehicleId: values.vehicleId,
+      date: values.date,
+      startTime: values.startTime,
+      durationMinutes: Number(values.durationMinutes),
+      notes: values.notes || undefined,
+    });
+  });
+
+  return (
+    <Modal opened={opened} onClose={onClose} title="Agendar Aula" centered>
+      <form onSubmit={handleSubmit}>
+        <Flex direction="column" gap="md">
+          <TextInput label="E-mail do aluno" placeholder="aluno@email.com" {...form.getInputProps('studentEmail')} />
+          <Select
+            label="Veículo"
+            placeholder="Selecione um veículo"
+            data={vehicleOptions}
+            {...form.getInputProps('vehicleId')}
+          />
+          <Group grow>
+            <TextInput label="Data" {...form.getInputProps('date')} readOnly />
+            <TextInput label="Horário" {...form.getInputProps('startTime')} readOnly />
+          </Group>
+          <Select
+            label="Duração"
+            data={DURATION_OPTIONS}
+            {...form.getInputProps('durationMinutes')}
+          />
+          <Textarea label="Observações" placeholder="Opcional" {...form.getInputProps('notes')} />
+          <Button type="submit" loading={isCreating}>Confirmar agendamento</Button>
+        </Flex>
+      </form>
+    </Modal>
+  );
+}
+
 export function InstructorDashboardView({
   instructor,
   lessons,
@@ -149,6 +297,27 @@ export function InstructorDashboardView({
   completeLesson,
   isCompleting,
   stats,
+  selectedDate,
+  setSelectedDate,
+  calendarMonth,
+  setCalendarMonth,
+  isAvailabilitiesLoading,
+  vehicles,
+  datesWithAvailability,
+  selectedDateAvailabilities,
+  selectedAvailability,
+  isOpenSlotModalOpen,
+  openOpenSlotModal,
+  closeOpenSlotModal,
+  isScheduleLessonModalOpen,
+  openScheduleLessonModal,
+  closeScheduleLessonModal,
+  createAvailability,
+  isCreatingAvailability,
+  deleteAvailability,
+  isDeletingAvailability,
+  createLessonByInstructor,
+  isCreatingLesson,
 }: IInstructorDashboardViewProps) {
   return (
     <Container size="lg" py="xl">
@@ -166,11 +335,27 @@ export function InstructorDashboardView({
         onComplete={completeLesson}
         isCompleting={isCompleting}
       />
+      <OpenSlotModal
+        opened={isOpenSlotModalOpen}
+        onClose={closeOpenSlotModal}
+        selectedDate={selectedDate}
+        onCreate={createAvailability}
+        isCreating={isCreatingAvailability}
+      />
+      <ScheduleLessonModal
+        opened={isScheduleLessonModalOpen}
+        onClose={closeScheduleLessonModal}
+        availability={selectedAvailability}
+        vehicles={vehicles}
+        onCreate={createLessonByInstructor}
+        isCreating={isCreatingLesson}
+      />
 
       <Tabs defaultValue="dashboard">
         <Tabs.List mb="xl">
           <Tabs.Tab value="dashboard" leftSection={<IconChartBar size={16} />}>Dashboard</Tabs.Tab>
           <Tabs.Tab value="profile" leftSection={<IconUser size={16} />}>Perfil</Tabs.Tab>
+          <Tabs.Tab value="calendar" leftSection={<IconCalendar size={16} />}>Calendário</Tabs.Tab>
           <Tabs.Tab value="lessons" leftSection={<IconBook size={16} />}>Aulas</Tabs.Tab>
           <Tabs.Tab value="detran" leftSection={<IconShieldCheck size={16} />}>DETRAN</Tabs.Tab>
         </Tabs.List>
@@ -228,6 +413,123 @@ export function InstructorDashboardView({
               </Stack>
             </Paper>
           )}
+        </Tabs.Panel>
+
+        {/* Calendar Tab */}
+        <Tabs.Panel value="calendar">
+          <Stack gap="lg">
+            <Group justify="space-between">
+              <Title order={3}>Disponibilidade</Title>
+              <Button
+                leftSection={<IconCalendar size={16} />}
+                onClick={openOpenSlotModal}
+              >
+                Abrir Horário
+              </Button>
+            </Group>
+
+            <SimpleGrid cols={{ base: 1, md: 2 }} spacing="xl">
+              <Paper shadow="xs" radius="md" p="md">
+                <DatePicker
+                  value={selectedDate}
+                  onChange={setSelectedDate}
+                  date={calendarMonth}
+                  onDateChange={setCalendarMonth}
+                  renderDay={(date) => {
+                    const hasSlot = datesWithAvailability.has(date);
+                    return (
+                      <Box style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+                        <span>{dayjs(date).date()}</span>
+                        {hasSlot && (
+                          <Box
+                            style={{
+                              width: 5,
+                              height: 5,
+                              borderRadius: '50%',
+                              backgroundColor: 'var(--mantine-color-blue-6)',
+                              marginTop: 1,
+                            }}
+                          />
+                        )}
+                      </Box>
+                    );
+                  }}
+                />
+                <Text size="xs" c="dimmed" mt="xs">
+                  • Datas com ponto azul possuem horários abertos
+                </Text>
+              </Paper>
+
+              <Stack gap="md">
+                {selectedDate ? (
+                  <>
+                    <Group justify="space-between">
+                      <Text fw={600}>
+                        {dayjs(selectedDate).format('DD/MM/YYYY')}
+                      </Text>
+                      <Button
+                        size="xs"
+                        variant="light"
+                        onClick={openOpenSlotModal}
+                      >
+                        + Horário
+                      </Button>
+                    </Group>
+
+                    {isAvailabilitiesLoading ? (
+                      <Skeleton h={80} radius="md" />
+                    ) : selectedDateAvailabilities.length === 0 ? (
+                      <Box ta="center" py={24}>
+                        <Text c="dimmed" size="sm">Nenhum horário aberto para este dia.</Text>
+                      </Box>
+                    ) : (
+                      selectedDateAvailabilities.map((slot) => (
+                        <Paper key={slot.id} shadow="xs" radius="md" p="md" withBorder>
+                          <Group justify="space-between">
+                            <Stack gap={2}>
+                              <Text fw={600}>{slot.startTime}</Text>
+                              <Text size="sm" c="dimmed">{slot.durationMinutes} minutos</Text>
+                              {slot.notes && <Text size="xs" c="dimmed">{slot.notes}</Text>}
+                            </Stack>
+                            <Group gap="xs">
+                              <Badge color={slot.isBooked ? 'orange' : 'green'}>
+                                {slot.isBooked ? 'Reservado' : 'Livre'}
+                              </Badge>
+                              {!slot.isBooked && (
+                                <>
+                                  <Button
+                                    size="xs"
+                                    variant="light"
+                                    onClick={() => openScheduleLessonModal(slot)}
+                                  >
+                                    Agendar Aula
+                                  </Button>
+                                  <Button
+                                    size="xs"
+                                    color="red"
+                                    variant="subtle"
+                                    leftSection={<IconTrash size={12} />}
+                                    loading={isDeletingAvailability}
+                                    onClick={() => deleteAvailability(slot.id)}
+                                  >
+                                    Remover
+                                  </Button>
+                                </>
+                              )}
+                            </Group>
+                          </Group>
+                        </Paper>
+                      ))
+                    )}
+                  </>
+                ) : (
+                  <Box ta="center" py={40}>
+                    <Text c="dimmed">Selecione um dia no calendário para ver os horários.</Text>
+                  </Box>
+                )}
+              </Stack>
+            </SimpleGrid>
+          </Stack>
         </Tabs.Panel>
 
         {/* Lessons Tab */}
