@@ -7,7 +7,7 @@ import { vehicleQueryKeys } from '@/resources/services/vehicle';
 import type { ICreateVehicleInput } from '@/resources/services/vehicle';
 import type { IInstructorVehiclesPageProps } from './instructor-vehicles.model';
 
-type ICreateInstructorVehicleFormInput = Pick<ICreateVehicleInput, 'plate' | 'category' | 'hasDualControl'>;
+type ICreateInstructorVehicleFormInput = Pick<ICreateVehicleInput, 'plate' | 'renavam' | 'brand' | 'model' | 'manufactureYear' | 'color' | 'categories' | 'hasDualControl'>;
 
 export function useInstructorVehiclesViewModel({
   vehicleService,

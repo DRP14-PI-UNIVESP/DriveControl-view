@@ -4,7 +4,12 @@ export type IVehicleStatus = 'PENDING' | 'APPROVED' | 'REJECTED';
 export interface IVehicleDomainDTO {
   id: string;
   plate: string;
-  category: string;
+  renavam: string;
+  brand: string;
+  model: string;
+  manufactureYear: number;
+  color: string;
+  categories: string[];
   ownerType: IVehicleOwnerType;
   ownerId: string;
   hasDualControl: boolean;
