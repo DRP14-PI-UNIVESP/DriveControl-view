@@ -26,3 +26,8 @@ export interface IListLessonsParams {
   studentId?: string;
   instructorId?: string;
 }
+
+export interface IBookedTime {
+  startTime: string;
+  durationMinutes: number;
+}
