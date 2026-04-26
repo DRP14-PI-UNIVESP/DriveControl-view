@@ -31,7 +31,7 @@ import {
   IconShieldCheck,
   IconUser,
 } from '@tabler/icons-react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { ROUTES } from '@/constants/routes.constant';
 import type { IInstructorDashboardViewProps } from './instructor-dashboard.model';
 
@@ -154,6 +154,9 @@ export function InstructorDashboardView({
   datesWithLessons,
   selectedDateLessons,
 }: IInstructorDashboardViewProps) {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const activeTab = searchParams.get('tab') ?? 'dashboard';
+
   return (
     <Container size="lg" py="xl">
       <EditProfileModal
@@ -171,7 +174,8 @@ export function InstructorDashboardView({
         isCompleting={isCompleting}
       />
 
-      <Tabs defaultValue="dashboard">
+      <Tabs value={activeTab} onChange={(tab) => setSearchParams(tab ? { tab } : {})}>
+
         <Tabs.List mb="xl">
           <Tabs.Tab value="dashboard" leftSection={<IconChartBar size={16} />}>Dashboard</Tabs.Tab>
           <Tabs.Tab value="profile" leftSection={<IconUser size={16} />}>Perfil</Tabs.Tab>
@@ -184,22 +188,30 @@ export function InstructorDashboardView({
         <Tabs.Panel value="dashboard">
           <Stack gap="xl">
             <Title order={3}>Visão Geral</Title>
-            <SimpleGrid cols={{ base: 1, sm: 2, md: 4 }} spacing="md">
+            <SimpleGrid cols={{ base: 1, sm: 2, md: 6 }} spacing="md">
               <Paper shadow="xs" radius="md" p="xl" ta="center">
                 <Text size="xl" fw={700} c="blue">{stats.totalLessons}</Text>
                 <Text size="sm" c="dimmed">Total de aulas</Text>
+              </Paper>
+              <Paper shadow="xs" radius="md" p="xl" ta="center">
+                <Text size="xl" fw={700} c="teal">{stats.upcomingLessons}</Text>
+                <Text size="sm" c="dimmed">Próximas aulas</Text>
               </Paper>
               <Paper shadow="xs" radius="md" p="xl" ta="center">
                 <Text size="xl" fw={700} c="green">{stats.completedLessons}</Text>
                 <Text size="sm" c="dimmed">Aulas concluídas</Text>
               </Paper>
               <Paper shadow="xs" radius="md" p="xl" ta="center">
+                <Text size="xl" fw={700} c="red">{stats.cancelledLessons}</Text>
+                <Text size="sm" c="dimmed">Aulas canceladas</Text>
+              </Paper>
+              <Paper shadow="xs" radius="md" p="xl" ta="center">
                 <Text size="xl" fw={700} c="yellow">{stats.averageRating.toFixed(1)}</Text>
                 <Text size="sm" c="dimmed">Avaliação média</Text>
               </Paper>
               <Paper shadow="xs" radius="md" p="xl" ta="center">
-                <Text size="xl" fw={700} c="teal">{stats.upcomingLessons}</Text>
-                <Text size="sm" c="dimmed">Próximas aulas</Text>
+                <Text size="xl" fw={700} c="grape">{stats.uniqueStudents}</Text>
+                <Text size="sm" c="dimmed">Alunos atendidos</Text>
               </Paper>
             </SimpleGrid>
             <Paper shadow="xs" radius="md" p="xl" ta="center">

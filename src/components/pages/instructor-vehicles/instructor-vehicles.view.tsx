@@ -1,5 +1,7 @@
 import { Badge, Box, Button, Card, Checkbox, Container, Group, MultiSelect, Select, SimpleGrid, Skeleton, Stack, Text, TextInput, Title } from '@mantine/core';
 import { useForm } from '@mantine/form';
+import { useNavigate } from 'react-router-dom';
+import { IconArrowLeft } from '@tabler/icons-react';
 import type { IInstructorVehiclesViewProps } from './instructor-vehicles.model';
 
 const CATEGORY_OPTIONS = ['A', 'B', 'AB', 'C', 'D', 'E'];
@@ -78,13 +80,20 @@ export function InstructorVehiclesView({
     form.reset();
   });
 
+  const navigate = useNavigate();
+
   return (
     <Container size="lg" py="xl">
       <Stack gap="xl">
-        <Stack gap={4}>
-          <Title order={2}>Cadastro de Veiculo</Title>
-          <Text c="dimmed">Cadastre seu veiculo para utilizacao nas aulas praticas.</Text>
-        </Stack>
+        <Group justify="space-between" align="flex-start">
+          <Stack gap={4}>
+            <Title order={2}>Cadastro de Veículo</Title>
+            <Text c="dimmed">Cadastre seu veículo para utilização nas aulas práticas.</Text>
+          </Stack>
+          <Button variant="subtle" leftSection={<IconArrowLeft size={16} />} onClick={() => navigate('/dashboard/instructor?tab=profile')}>
+            Voltar
+          </Button>
+        </Group>
 
         <Card shadow="xs" radius="md" p="lg" withBorder>
           <form onSubmit={handleSubmit} noValidate>

@@ -9,7 +9,7 @@ import { studentQueryKeys } from '@/resources/services/student';
 import { lessonQueryKeys } from '@/resources/services/lesson';
 import { instructorQueryKeys } from '@/resources/services/instructor';
 import { vehicleQueryKeys } from '@/resources/services/vehicle';
-import type { ICreateLessonInput } from '@/resources/services/lesson';
+import type { ICreateLessonInput, IRescheduleLessonInput } from '@/resources/services/lesson';
 import type { ICreateVehicleInput } from '@/resources/services/vehicle';
 import type { IVehicleDomainDTO } from '@/resources/services/vehicle/dtos/vehicle.domain.dto';
 import type { IStudentProfilePageProps } from './student-profile.model';
@@ -29,6 +29,10 @@ export function useStudentProfileViewModel({
   const [calendarMonth, setCalendarMonth] = useState<string>(dayjs().format('YYYY-MM-DD'));
   const [vehicleOwnerType, setVehicleOwnerType] = useState<'INSTRUCTOR' | 'STUDENT'>('INSTRUCTOR');
   const [isRegisterVehicleModalOpen, { open: openRegisterVehicleModal, close: closeRegisterVehicleModal }] = useDisclosure(false);
+  const [isRescheduleModalOpen, { open: openRescheduleModal, close: closeRescheduleModal }] = useDisclosure(false);
+  const [reschedulingLessonId, setReschedulingLessonId] = useState<string | null>(null);
+  const [isCancelModalOpen, { open: openCancelModal, close: closeCancelModal }] = useDisclosure(false);
+  const [cancellingLessonId, setCancellingLessonId] = useState<string | null>(null);
 
   const { data: student, isPending: isStudentLoading } = useQuery({
     queryKey: studentQueryKeys.me(),
@@ -37,9 +41,9 @@ export function useStudentProfileViewModel({
   });
 
   const { data: lessons = [], isPending: isLessonsLoading } = useQuery({
-    queryKey: lessonQueryKeys.byStudent(user?.id ?? ''),
-    queryFn: () => lessonService.listByStudent(user?.id ?? ''),
-    enabled: !!user?.id,
+    queryKey: lessonQueryKeys.byStudent(student?.id ?? ''),
+    queryFn: () => lessonService.listByStudent(student!.id),
+    enabled: !!student?.id,
   });
 
   const { data: instructors = [] } = useQuery({
@@ -110,17 +114,58 @@ export function useStudentProfileViewModel({
     },
   });
 
+  const cancelLessonMutation = useMutation({
+    mutationFn: ({ id, reason }: { id: string; reason?: string }) => lessonService.cancel(id, reason),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: lessonQueryKeys.byStudent(student?.id ?? '') });
+      notifications.show({ title: 'Aula cancelada', message: 'Sua aula foi cancelada.', color: 'orange' });
+      closeCancelModal();
+      setCancellingLessonId(null);
+    },
+    onError: () => {
+      notifications.show({ title: 'Erro', message: 'Não foi possível cancelar a aula.', color: 'red' });
+    },
+  });
+
+  const rescheduleLessonMutation = useMutation({
+    mutationFn: ({ id, input }: { id: string; input: IRescheduleLessonInput }) =>
+      lessonService.reschedule(id, input),
+    onSuccess: (_data, variables) => {
+      void queryClient.invalidateQueries({ queryKey: lessonQueryKeys.all() });
+      // Refetch booked times for the new date (from the reschedule) and for the current booking form date
+      const rescheduledLesson = lessons.find((l) => l.id === reschedulingLessonId);
+      if (rescheduledLesson && selectedBookingInstructorId) {
+        void queryClient.refetchQueries({
+          queryKey: lessonQueryKeys.bookedTimes(rescheduledLesson.instructorId, variables.input.date),
+        });
+        if (bookingDate) {
+          void queryClient.refetchQueries({
+            queryKey: lessonQueryKeys.bookedTimes(selectedBookingInstructorId, bookingDate),
+          });
+        }
+      }
+      notifications.show({ title: 'Aula reagendada!', message: 'Sua aula foi reagendada com sucesso.', color: 'green' });
+      closeRescheduleModal();
+      setReschedulingLessonId(null);
+    },
+    onError: (error) => {
+      const msg = axios.isAxiosError(error) ? (error.response?.data?.message as string | undefined) : undefined;
+      notifications.show({ title: 'Erro', message: msg ?? 'Não foi possível reagendar a aula.', color: 'red' });
+    },
+  });
+
   const bookLessonMutation = useMutation({
     mutationFn: (input: ICreateLessonInput) => lessonService.create(input),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: lessonQueryKeys.byStudent(user?.id ?? '') });
-      void queryClient.invalidateQueries({
+      void queryClient.invalidateQueries({ queryKey: lessonQueryKeys.all() });
+      void queryClient.refetchQueries({
         queryKey: lessonQueryKeys.bookedTimes(selectedBookingInstructorId ?? '', bookingDate ?? ''),
       });
       notifications.show({ title: 'Aula agendada!', message: 'Sua aula foi agendada com sucesso.', color: 'green' });
     },
-    onError: () => {
-      notifications.show({ title: 'Erro', message: 'Não foi possível agendar a aula. Verifique se o horário está disponível.', color: 'red' });
+    onError: (error) => {
+      const msg = axios.isAxiosError(error) ? (error.response?.data?.message as string | undefined) : undefined;
+      notifications.show({ title: 'Erro', message: msg ?? 'Não foi possível agendar a aula.', color: 'red' });
     },
   });
 
@@ -129,8 +174,9 @@ export function useStudentProfileViewModel({
     [lessons],
   );
 
-  const totalLessons = lessons.length;
+  const scheduledLessons = lessons.filter((l) => l.status === 'SCHEDULED' || l.status === 'IN_PROGRESS');
   const completedLessons = lessons.filter((l) => l.status === 'COMPLETED');
+  const cancelledLessons = lessons.filter((l) => l.status === 'CANCELLED');
   const averageRating =
     completedLessons.length > 0
       ? completedLessons.reduce((sum, l) => sum + (l.rating ?? 0), 0) / completedLessons.length
@@ -147,7 +193,7 @@ export function useStudentProfileViewModel({
     closeEditModal,
     updateStudent: updateMutation.mutate,
     isUpdating: updateMutation.isPending,
-    stats: { totalLessons, completedLessons: completedLessons.length, averageRating, totalDriveMinutes },
+    stats: { scheduledLessons: scheduledLessons.length, completedLessons: completedLessons.length, cancelledLessons: cancelledLessons.length, averageRating, totalDriveMinutes },
     instructors,
     bookedTimes,
     instructorVehicles,
@@ -167,6 +213,20 @@ export function useStudentProfileViewModel({
     calendarMonth,
     setCalendarMonth,
     datesWithMyLessons,
+    cancelLesson: cancelLessonMutation.mutate,
+    isCancelling: cancelLessonMutation.isPending,
+    isCancelModalOpen,
+    openCancelModal,
+    closeCancelModal,
+    cancellingLessonId,
+    setCancellingLessonId,
+    isRescheduleModalOpen,
+    openRescheduleModal,
+    closeRescheduleModal,
+    reschedulingLessonId,
+    setReschedulingLessonId,
+    rescheduleLesson: rescheduleLessonMutation.mutate,
+    isRescheduling: rescheduleLessonMutation.isPending,
     bookLesson: bookLessonMutation.mutate,
     isBooking: bookLessonMutation.isPending,
   };

@@ -81,12 +81,16 @@ export function useInstructorDashboardViewModel({
   );
 
   const completedLessons = lessons.filter((l) => l.status === 'COMPLETED');
+  const cancelledLessons = lessons.filter((l) => l.status === 'CANCELLED');
+  const upcomingLessons = lessons.filter((l) => l.status === 'SCHEDULED');
+  const uniqueStudents = new Set(
+    lessons.filter((l) => l.status !== 'CANCELLED').map((l) => l.studentId),
+  ).size;
   const averageRating =
     completedLessons.length > 0
       ? completedLessons.reduce((sum, l) => sum + (l.rating ?? 0), 0) / completedLessons.length
       : 0;
   const totalDriveMinutes = completedLessons.reduce((sum, l) => sum + l.durationMinutes, 0);
-  const upcomingLessons = lessons.filter((l) => l.status === 'SCHEDULED');
 
   return {
     instructor,
@@ -105,8 +109,10 @@ export function useInstructorDashboardViewModel({
     completeLesson: completeMutation.mutate,
     isCompleting: completeMutation.isPending,
     stats: {
-      totalLessons: lessons.length,
+      totalLessons: upcomingLessons.length + completedLessons.length,
       completedLessons: completedLessons.length,
+      cancelledLessons: cancelledLessons.length,
+      uniqueStudents,
       averageRating,
       totalDriveMinutes,
       upcomingLessons: upcomingLessons.length,

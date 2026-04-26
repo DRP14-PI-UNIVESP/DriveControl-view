@@ -25,6 +25,8 @@ import { DatePickerInput } from '@mantine/dates';
 import dayjs from 'dayjs';
 import { IconBook, IconCalendar, IconChartBar, IconPlus, IconUser } from '@tabler/icons-react';
 import type { IStudentProfileViewProps } from './student-profile.model';
+import type { ILessonDomainDTO } from '@/resources/services/lesson/dtos/lesson.domain.dto';
+import type { IRescheduleLessonInput } from '@/resources/services/lesson';
 
 const CATEGORY_OPTIONS = [
   { value: 'A', label: 'A — Motocicleta' },
@@ -176,6 +178,91 @@ function RegisterVehicleModal({
   );
 }
 
+function CancelModal({
+  opened,
+  onClose,
+  onConfirm,
+  isCancelling,
+}: {
+  opened: boolean;
+  onClose: () => void;
+  onConfirm: (reason: string) => void;
+  isCancelling: boolean;
+}) {
+  const form = useForm({ initialValues: { reason: '' } });
+  return (
+    <Modal opened={opened} onClose={onClose} title="Cancelar Aula" centered>
+      <form onSubmit={form.onSubmit((values) => onConfirm(values.reason))}>
+        <Stack gap="md">
+          <Text size="sm">Tem certeza que deseja cancelar esta aula?</Text>
+          <Textarea
+            label="Motivo do cancelamento"
+            placeholder="Informe o motivo (opcional)"
+            {...form.getInputProps('reason')}
+          />
+          <Group justify="flex-end">
+            <Button variant="default" onClick={onClose}>Voltar</Button>
+            <Button color="red" type="submit" loading={isCancelling}>Confirmar cancelamento</Button>
+          </Group>
+        </Stack>
+      </form>
+    </Modal>
+  );
+}
+
+function RescheduleModal({
+  opened,
+  onClose,
+  lesson,
+  onReschedule,
+  isRescheduling,
+}: {
+  opened: boolean;
+  onClose: () => void;
+  lesson: ILessonDomainDTO | null;
+  onReschedule: (input: IRescheduleLessonInput) => void;
+  isRescheduling: boolean;
+}) {
+  const form = useForm({
+    initialValues: { date: null as string | null, startTime: '08:00', durationMinutes: '60' },
+  });
+
+  if (!lesson) return null;
+
+  return (
+    <Modal opened={opened} onClose={onClose} title="Reagendar Aula" centered>
+      <form onSubmit={form.onSubmit((values) => {
+        if (!values.date) return;
+        onReschedule({ date: values.date, startTime: values.startTime, durationMinutes: Number(values.durationMinutes) });
+      })}>
+        <Stack gap="md">
+          <DatePickerInput
+            label="Nova data"
+            placeholder="Selecione a data"
+            valueFormat="DD/MM/YYYY"
+            locale="pt-BR"
+            minDate={dayjs().add(1, 'day').format('YYYY-MM-DD')}
+            {...form.getInputProps('date')}
+          />
+          <Group grow>
+            <Select
+              label="Horário de início"
+              data={TIME_OPTIONS}
+              {...form.getInputProps('startTime')}
+            />
+            <Select
+              label="Duração"
+              data={DURATION_OPTIONS}
+              {...form.getInputProps('durationMinutes')}
+            />
+          </Group>
+          <Button type="submit" loading={isRescheduling}>Confirmar reagendamento</Button>
+        </Stack>
+      </form>
+    </Modal>
+  );
+}
+
 export function StudentProfileView({
   student,
   lessons,
@@ -203,6 +290,20 @@ export function StudentProfileView({
   registerVehicle,
   isRegisteringVehicle,
   refetchStudentVehicles,
+  cancelLesson,
+  isCancelling,
+  isCancelModalOpen,
+  openCancelModal,
+  closeCancelModal,
+  cancellingLessonId,
+  setCancellingLessonId,
+  isRescheduleModalOpen,
+  openRescheduleModal,
+  closeRescheduleModal,
+  reschedulingLessonId,
+  setReschedulingLessonId,
+  rescheduleLesson,
+  isRescheduling,
   bookLesson,
   isBooking,
 }: IStudentProfileViewProps) {
@@ -271,6 +372,19 @@ export function StudentProfileView({
         studentId={student?.id}
         onRegister={registerVehicle}
         isRegistering={isRegisteringVehicle}
+      />
+      <CancelModal
+        opened={isCancelModalOpen}
+        onClose={() => { closeCancelModal(); setCancellingLessonId(null); }}
+        onConfirm={(reason) => { if (cancellingLessonId) cancelLesson({ id: cancellingLessonId, reason }); }}
+        isCancelling={isCancelling}
+      />
+      <RescheduleModal
+        opened={isRescheduleModalOpen}
+        onClose={() => { closeRescheduleModal(); setReschedulingLessonId(null); }}
+        lesson={lessons.find((l) => l.id === reschedulingLessonId) ?? null}
+        onReschedule={(input) => { if (reschedulingLessonId) rescheduleLesson({ id: reschedulingLessonId, input }); }}
+        isRescheduling={isRescheduling}
       />
 
       <Tabs defaultValue="profile">
@@ -462,6 +576,25 @@ export function StudentProfileView({
                       <Badge color={STATUS_COLOR[lesson.status] ?? 'gray'}>
                         {STATUS_LABEL[lesson.status] ?? lesson.status}
                       </Badge>
+                      {lesson.status === 'SCHEDULED' && (
+                        <>
+                          <Button
+                            size="xs"
+                            variant="light"
+                            onClick={() => { setReschedulingLessonId(lesson.id); openRescheduleModal(); }}
+                          >
+                            Reagendar
+                          </Button>
+                          <Button
+                            size="xs"
+                            variant="light"
+                            color="red"
+                            onClick={() => { setCancellingLessonId(lesson.id); openCancelModal(); }}
+                          >
+                            Cancelar
+                          </Button>
+                        </>
+                      )}
                     </Group>
                   </Group>
                 </Paper>
@@ -474,14 +607,18 @@ export function StudentProfileView({
         <Tabs.Panel value="progress">
           <Stack gap="xl">
             <Title order={3}>Meu Progresso</Title>
-            <SimpleGrid cols={{ base: 1, sm: 2, md: 4 }} spacing="md">
+            <SimpleGrid cols={{ base: 1, sm: 2, md: 5 }} spacing="md">
               <Paper shadow="xs" radius="md" p="xl" ta="center">
-                <Text size="xl" fw={700} c="blue">{stats.totalLessons}</Text>
+                <Text size="xl" fw={700} c="blue">{stats.scheduledLessons}</Text>
                 <Text size="sm" c="dimmed">Aulas agendadas</Text>
               </Paper>
               <Paper shadow="xs" radius="md" p="xl" ta="center">
                 <Text size="xl" fw={700} c="green">{stats.completedLessons}</Text>
                 <Text size="sm" c="dimmed">Aulas concluídas</Text>
+              </Paper>
+              <Paper shadow="xs" radius="md" p="xl" ta="center">
+                <Text size="xl" fw={700} c="red">{stats.cancelledLessons}</Text>
+                <Text size="sm" c="dimmed">Aulas canceladas</Text>
               </Paper>
               <Paper shadow="xs" radius="md" p="xl" ta="center">
                 <Text size="xl" fw={700} c="yellow">{stats.averageRating.toFixed(1)}</Text>
