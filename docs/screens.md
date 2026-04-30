@@ -67,7 +67,9 @@ Apresentar a plataforma DriveControl a visitantes que ainda não possuem conta. 
 │ │Agendamento│ │ Veículos │ │Progresso │     │
 │ └──────────┘ └──────────┘ └──────────┘     │
 │ ┌──────────┐ ┌──────────┐ ┌──────────┐     │
-│ │Instrutores│ │   IoT    │ │  DETRAN  │     │
+│ │Instrutores│ │   Aulas  
+
+ │ │  DETRAN  │     │
 │ └──────────┘ └──────────┘ └──────────┘     │
 ├─────────────────────────────────────────────┤
 │ FOOTER                                       │

@@ -18,7 +18,7 @@ export function SignupInstructorPage() {
         email: values.email,
         password: values.password,
         licenseNumber: values.licenseNumber,
-        category: values.category,
+        categories: values.categories,
       });
       await signin({ email: values.email, password: values.password });
       void navigate(ROUTES.INSTRUCTOR_DASHBOARD, { replace: true });

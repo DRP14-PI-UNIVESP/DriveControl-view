@@ -14,6 +14,10 @@ class LessonQueryKeys {
   detail(id: string) {
     return [...this.all(), 'detail', id] as const;
   }
+
+  bookedTimes(instructorId: string, date: string) {
+    return [...this.all(), 'booked-times', instructorId, date] as const;
+  }
 }
 
 export const lessonQueryKeys = new LessonQueryKeys();

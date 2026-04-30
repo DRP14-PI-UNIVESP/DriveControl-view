@@ -6,19 +6,27 @@ import {
   Flex,
   Group,
   Modal,
+  MultiSelect,
+  NumberInput,
   Paper,
   Select,
+  SegmentedControl,
   SimpleGrid,
   Skeleton,
   Stack,
   Tabs,
   Text,
   TextInput,
+  Textarea,
   Title,
 } from '@mantine/core';
 import { useForm } from '@mantine/form';
-import { IconBook, IconChartBar, IconUser } from '@tabler/icons-react';
+import { DatePickerInput } from '@mantine/dates';
+import dayjs from 'dayjs';
+import { IconBook, IconCalendar, IconChartBar, IconPlus, IconUser } from '@tabler/icons-react';
 import type { IStudentProfileViewProps } from './student-profile.model';
+import type { ILessonDomainDTO } from '@/resources/services/lesson/dtos/lesson.domain.dto';
+import type { IRescheduleLessonInput } from '@/resources/services/lesson';
 
 const CATEGORY_OPTIONS = [
   { value: 'A', label: 'A — Motocicleta' },
@@ -43,6 +51,21 @@ const STATUS_LABEL: Record<string, string> = {
   CANCELLED: 'Cancelada',
 };
 
+const TIME_OPTIONS = Array.from({ length: 14 }, (_, i) => {
+  const hour = String(7 + i).padStart(2, '0');
+  return { value: `${hour}:00`, label: `${hour}:00` };
+});
+
+const DURATION_OPTIONS = [
+  { value: '60', label: '1 aula (1 hora)' },
+  { value: '120', label: '2 aulas (2 horas)' },
+];
+
+const YEAR_OPTIONS = Array.from({ length: new Date().getFullYear() - 1899 }, (_, i) => {
+  const y = String(new Date().getFullYear() - i);
+  return { value: y, label: y };
+});
+
 function EditProfileModal({
   opened,
   onClose,
@@ -57,10 +80,7 @@ function EditProfileModal({
   isSaving: boolean;
 }) {
   const form = useForm({
-    initialValues: {
-      name: student?.name ?? '',
-      desiredCategory: student?.desiredCategory ?? '',
-    },
+    initialValues: { name: student?.name ?? '', desiredCategory: student?.desiredCategory ?? '' },
   });
 
   return (
@@ -68,15 +88,176 @@ function EditProfileModal({
       <form onSubmit={form.onSubmit((values) => onSave(values))}>
         <Flex direction="column" gap="md">
           <TextInput label="Nome" {...form.getInputProps('name')} />
-          <Select
-            label="Categoria desejada"
-            data={CATEGORY_OPTIONS}
-            {...form.getInputProps('desiredCategory')}
-          />
-          <Button type="submit" loading={isSaving}>
-            Salvar alterações
-          </Button>
+          <Select label="Categoria desejada" data={CATEGORY_OPTIONS} {...form.getInputProps('desiredCategory')} />
+          <Button type="submit" loading={isSaving}>Salvar alterações</Button>
         </Flex>
+      </form>
+    </Modal>
+  );
+}
+
+function RegisterVehicleModal({
+  opened,
+  onClose,
+  studentId,
+  onRegister,
+  isRegistering,
+}: {
+  opened: boolean;
+  onClose: () => void;
+  studentId: string | undefined;
+  onRegister: IStudentProfileViewProps['registerVehicle'];
+  isRegistering: boolean;
+}) {
+  const form = useForm({
+    initialValues: {
+      plate: '',
+      renavam: '',
+      brand: '',
+      model: '',
+      manufactureYear: String(new Date().getFullYear()),
+      color: '',
+      categories: [] as string[],
+    },
+    validate: {
+      plate: (v) => (!v ? 'Obrigatório' : null),
+      renavam: (v) => (!v ? 'Obrigatório' : null),
+      brand: (v) => (!v ? 'Obrigatório' : null),
+      model: (v) => (!v ? 'Obrigatório' : null),
+      color: (v) => (!v ? 'Obrigatório' : null),
+      categories: (v) => (v.length === 0 ? 'Selecione ao menos uma categoria' : null),
+    },
+  });
+
+  const handleSubmit = form.onSubmit((values) => {
+    if (!studentId) return;
+    onRegister({
+      plate: values.plate,
+      renavam: values.renavam,
+      brand: values.brand,
+      model: values.model,
+      manufactureYear: Number(values.manufactureYear),
+      color: values.color,
+      categories: values.categories,
+      ownerType: 'STUDENT',
+      ownerId: studentId,
+      hasDualControl: false,
+    });
+  });
+
+  return (
+    <Modal opened={opened} onClose={onClose} title="Cadastrar Veículo Próprio" centered size="md">
+      <form onSubmit={handleSubmit}>
+        <Stack gap="md">
+          <Group grow>
+            <TextInput label="Placa" placeholder="ABC1234" {...form.getInputProps('plate')} />
+            <TextInput label="RENAVAM" placeholder="00000000000" {...form.getInputProps('renavam')} />
+          </Group>
+          <Group grow>
+            <TextInput label="Marca" placeholder="Ex: Chevrolet" {...form.getInputProps('brand')} />
+            <TextInput label="Modelo" placeholder="Ex: Onix" {...form.getInputProps('model')} />
+          </Group>
+          <Group grow>
+            <Select
+              label="Ano de fabricação"
+              data={YEAR_OPTIONS}
+              searchable
+              {...form.getInputProps('manufactureYear')}
+            />
+            <TextInput label="Cor" placeholder="Ex: Prata" {...form.getInputProps('color')} />
+          </Group>
+          <MultiSelect
+            label="Categorias"
+            data={CATEGORY_OPTIONS}
+            {...form.getInputProps('categories')}
+          />
+          <Button type="submit" loading={isRegistering}>Cadastrar veículo</Button>
+        </Stack>
+      </form>
+    </Modal>
+  );
+}
+
+function CancelModal({
+  opened,
+  onClose,
+  onConfirm,
+  isCancelling,
+}: {
+  opened: boolean;
+  onClose: () => void;
+  onConfirm: (reason: string) => void;
+  isCancelling: boolean;
+}) {
+  const form = useForm({ initialValues: { reason: '' } });
+  return (
+    <Modal opened={opened} onClose={onClose} title="Cancelar Aula" centered>
+      <form onSubmit={form.onSubmit((values) => onConfirm(values.reason))}>
+        <Stack gap="md">
+          <Text size="sm">Tem certeza que deseja cancelar esta aula?</Text>
+          <Textarea
+            label="Motivo do cancelamento"
+            placeholder="Informe o motivo (opcional)"
+            {...form.getInputProps('reason')}
+          />
+          <Group justify="flex-end">
+            <Button variant="default" onClick={onClose}>Voltar</Button>
+            <Button color="red" type="submit" loading={isCancelling}>Confirmar cancelamento</Button>
+          </Group>
+        </Stack>
+      </form>
+    </Modal>
+  );
+}
+
+function RescheduleModal({
+  opened,
+  onClose,
+  lesson,
+  onReschedule,
+  isRescheduling,
+}: {
+  opened: boolean;
+  onClose: () => void;
+  lesson: ILessonDomainDTO | null;
+  onReschedule: (input: IRescheduleLessonInput) => void;
+  isRescheduling: boolean;
+}) {
+  const form = useForm({
+    initialValues: { date: null as string | null, startTime: '08:00', durationMinutes: '60' },
+  });
+
+  if (!lesson) return null;
+
+  return (
+    <Modal opened={opened} onClose={onClose} title="Reagendar Aula" centered>
+      <form onSubmit={form.onSubmit((values) => {
+        if (!values.date) return;
+        onReschedule({ date: values.date, startTime: values.startTime, durationMinutes: Number(values.durationMinutes) });
+      })}>
+        <Stack gap="md">
+          <DatePickerInput
+            label="Nova data"
+            placeholder="Selecione a data"
+            valueFormat="DD/MM/YYYY"
+            locale="pt-BR"
+            minDate={dayjs().add(1, 'day').format('YYYY-MM-DD')}
+            {...form.getInputProps('date')}
+          />
+          <Group grow>
+            <Select
+              label="Horário de início"
+              data={TIME_OPTIONS}
+              {...form.getInputProps('startTime')}
+            />
+            <Select
+              label="Duração"
+              data={DURATION_OPTIONS}
+              {...form.getInputProps('durationMinutes')}
+            />
+          </Group>
+          <Button type="submit" loading={isRescheduling}>Confirmar reagendamento</Button>
+        </Stack>
       </form>
     </Modal>
   );
@@ -93,7 +274,89 @@ export function StudentProfileView({
   updateStudent,
   isUpdating,
   stats,
+  instructors,
+  bookedTimes,
+  instructorVehicles,
+  studentVehicles,
+  selectedBookingInstructorId,
+  setSelectedBookingInstructorId,
+  bookingDate,
+  setBookingDate,
+  vehicleOwnerType,
+  setVehicleOwnerType,
+  isRegisterVehicleModalOpen,
+  openRegisterVehicleModal,
+  closeRegisterVehicleModal,
+  registerVehicle,
+  isRegisteringVehicle,
+  refetchStudentVehicles,
+  cancelLesson,
+  isCancelling,
+  isCancelModalOpen,
+  openCancelModal,
+  closeCancelModal,
+  cancellingLessonId,
+  setCancellingLessonId,
+  isRescheduleModalOpen,
+  openRescheduleModal,
+  closeRescheduleModal,
+  reschedulingLessonId,
+  setReschedulingLessonId,
+  rescheduleLesson,
+  isRescheduling,
+  bookLesson,
+  isBooking,
 }: IStudentProfileViewProps) {
+  const bookingForm = useForm({
+    initialValues: {
+      startTime: '08:00',
+      durationMinutes: '60',
+      vehicleId: '',
+      notes: '',
+    },
+    validate: {
+      startTime: (v) => (!v ? 'Selecione o horário' : null),
+      durationMinutes: (v) => (!v ? 'Selecione a duração' : null),
+      vehicleId: (v) => (!v ? 'Selecione um veículo' : null),
+    },
+  });
+
+  const handleBookSubmit = bookingForm.onSubmit((values) => {
+    if (!selectedBookingInstructorId || !bookingDate) return;
+    bookLesson({
+      instructorId: selectedBookingInstructorId,
+      vehicleId: values.vehicleId,
+      date: bookingDate,
+      startTime: values.startTime,
+      durationMinutes: Number(values.durationMinutes),
+      notes: values.notes || undefined,
+    });
+  });
+
+  const instructorOptions = instructors.map((i) => ({
+    value: i.id,
+    label: `${i.name} — ${i.categories.join(', ')}`,
+  }));
+
+  const occupiedHours = new Set<string>();
+  bookedTimes.forEach((t) => {
+    const [h] = t.startTime.split(':').map(Number);
+    const count = Math.ceil(t.durationMinutes / 60);
+    for (let i = 0; i < count; i++) {
+      occupiedHours.add(`${String(h + i).padStart(2, '0')}:00`);
+    }
+  });
+
+  const timeOptions = TIME_OPTIONS.map((opt) =>
+    occupiedHours.has(opt.value)
+      ? { ...opt, label: `${opt.label} — ocupado`, disabled: true }
+      : opt,
+  );
+
+  const activeVehicleOptions = (vehicleOwnerType === 'INSTRUCTOR' ? instructorVehicles : studentVehicles)
+    .filter((v) => vehicleOwnerType === 'INSTRUCTOR' ? v.status === 'APPROVED' : v.status !== 'REJECTED')
+    .map((v) => ({ value: v.id, label: `${v.brand} ${v.model} — ${v.plate}` }));
+
   return (
     <Container size="lg" py="xl">
       <EditProfileModal
@@ -103,18 +366,33 @@ export function StudentProfileView({
         onSave={updateStudent}
         isSaving={isUpdating}
       />
+      <RegisterVehicleModal
+        opened={isRegisterVehicleModalOpen}
+        onClose={closeRegisterVehicleModal}
+        studentId={student?.id}
+        onRegister={registerVehicle}
+        isRegistering={isRegisteringVehicle}
+      />
+      <CancelModal
+        opened={isCancelModalOpen}
+        onClose={() => { closeCancelModal(); setCancellingLessonId(null); }}
+        onConfirm={(reason) => { if (cancellingLessonId) cancelLesson({ id: cancellingLessonId, reason }); }}
+        isCancelling={isCancelling}
+      />
+      <RescheduleModal
+        opened={isRescheduleModalOpen}
+        onClose={() => { closeRescheduleModal(); setReschedulingLessonId(null); }}
+        lesson={lessons.find((l) => l.id === reschedulingLessonId) ?? null}
+        onReschedule={(input) => { if (reschedulingLessonId) rescheduleLesson({ id: reschedulingLessonId, input }); }}
+        isRescheduling={isRescheduling}
+      />
 
       <Tabs defaultValue="profile">
         <Tabs.List mb="xl">
-          <Tabs.Tab value="profile" leftSection={<IconUser size={16} />}>
-            Perfil
-          </Tabs.Tab>
-          <Tabs.Tab value="lessons" leftSection={<IconBook size={16} />}>
-            Aulas
-          </Tabs.Tab>
-          <Tabs.Tab value="progress" leftSection={<IconChartBar size={16} />}>
-            Progresso
-          </Tabs.Tab>
+          <Tabs.Tab value="profile" leftSection={<IconUser size={16} />}>Perfil</Tabs.Tab>
+          <Tabs.Tab value="schedule" leftSection={<IconCalendar size={16} />}>Agendar Aula</Tabs.Tab>
+          <Tabs.Tab value="lessons" leftSection={<IconBook size={16} />}>Minhas Aulas</Tabs.Tab>
+          <Tabs.Tab value="progress" leftSection={<IconChartBar size={16} />}>Progresso</Tabs.Tab>
         </Tabs.List>
 
         {/* Profile Tab */}
@@ -125,30 +403,153 @@ export function StudentProfileView({
             <Paper shadow="xs" radius="md" p="xl">
               <Group justify="space-between" mb="lg">
                 <Title order={3}>Dados Pessoais</Title>
-                <Button variant="outline" size="sm" onClick={openEditModal}>
-                  Editar
-                </Button>
+                <Button variant="outline" size="sm" onClick={openEditModal}>Editar</Button>
               </Group>
               <Stack gap="sm">
-                <Group>
-                  <Text fw={600} w={160}>Nome:</Text>
-                  <Text>{student?.name}</Text>
-                </Group>
-                <Group>
-                  <Text fw={600} w={160}>E-mail:</Text>
-                  <Text>{student?.email}</Text>
-                </Group>
-                <Group>
-                  <Text fw={600} w={160}>CPF:</Text>
-                  <Text>{student?.cpf}</Text>
-                </Group>
-                <Group>
-                  <Text fw={600} w={160}>Categoria desejada:</Text>
-                  <Badge>{student?.desiredCategory}</Badge>
-                </Group>
+                <Group><Text fw={600} w={160}>Nome:</Text><Text>{student?.name}</Text></Group>
+                <Group><Text fw={600} w={160}>E-mail:</Text><Text>{student?.email}</Text></Group>
+                <Group><Text fw={600} w={160}>CPF:</Text><Text>{student?.cpf}</Text></Group>
+                <Group><Text fw={600} w={160}>Categoria desejada:</Text><Badge>{student?.desiredCategory}</Badge></Group>
               </Stack>
             </Paper>
           )}
+        </Tabs.Panel>
+
+        {/* Schedule Tab */}
+        <Tabs.Panel value="schedule">
+          <Stack gap="lg">
+            <Title order={3}>Agendar Aula</Title>
+            <Paper shadow="xs" radius="md" p="xl">
+              <form onSubmit={handleBookSubmit}>
+                <Stack gap="md">
+                  <Select
+                    label="Instrutor"
+                    placeholder="Selecione um instrutor"
+                    data={instructorOptions}
+                    value={selectedBookingInstructorId}
+                    onChange={(v) => {
+                      setSelectedBookingInstructorId(v);
+                      bookingForm.setFieldValue('vehicleId', '');
+                    }}
+                  />
+
+                  <DatePickerInput
+                    label="Data da aula"
+                    placeholder="Selecione a data"
+                    valueFormat="DD/MM/YYYY"
+                    locale="pt-BR"
+                    value={bookingDate}
+                    onChange={setBookingDate}
+                    minDate={dayjs().add(1, 'day').format('YYYY-MM-DD')}
+                    disabled={!selectedBookingInstructorId}
+                  />
+
+                  {selectedBookingInstructorId && bookingDate && (
+                    <Box>
+                      <Text size="sm" fw={500} mb="xs">Horários já ocupados neste dia:</Text>
+                      {bookedTimes.length === 0 ? (
+                        <Text size="sm" c="dimmed">Nenhum horário ocupado — dia totalmente disponível.</Text>
+                      ) : (
+                        <Group gap="xs">
+                          {bookedTimes.map((t, i) => (
+                            <Badge key={i} color="red" variant="light">
+                              {t.startTime} ({t.durationMinutes}min)
+                            </Badge>
+                          ))}
+                        </Group>
+                      )}
+                    </Box>
+                  )}
+
+                  <Group grow align="flex-start">
+                    <Select
+                      label="Horário de início"
+                      placeholder="Selecione o horário"
+                      data={timeOptions}
+                      disabled={!bookingDate}
+                      {...bookingForm.getInputProps('startTime')}
+                    />
+                    <Select
+                      label="Duração"
+                      data={DURATION_OPTIONS}
+                      disabled={!bookingDate}
+                      {...bookingForm.getInputProps('durationMinutes')}
+                    />
+                  </Group>
+
+                  <Stack gap="xs">
+                    <Text size="sm" fw={500}>Veículo</Text>
+                    <SegmentedControl
+                      value={vehicleOwnerType}
+                      onChange={(v) => {
+                        const type = v as 'INSTRUCTOR' | 'STUDENT';
+                        setVehicleOwnerType(type);
+                        bookingForm.setFieldValue('vehicleId', '');
+                        if (type === 'STUDENT') void refetchStudentVehicles();
+                      }}
+                      data={[
+                        { value: 'INSTRUCTOR', label: 'Veículo do instrutor' },
+                        { value: 'STUDENT', label: 'Veículo próprio' },
+                      ]}
+                    />
+
+                    {vehicleOwnerType === 'STUDENT' && (
+                      <Group align="flex-end">
+                        <Select
+                          style={{ flex: 1 }}
+                          placeholder={studentVehicles.length === 0 ? 'Nenhum veículo cadastrado' : 'Selecione seu veículo'}
+                          data={activeVehicleOptions}
+                          disabled={activeVehicleOptions.length === 0}
+                          {...bookingForm.getInputProps('vehicleId')}
+                        />
+                        <Button
+                          variant="light"
+                          leftSection={<IconPlus size={14} />}
+                          onClick={openRegisterVehicleModal}
+                        >
+                          Cadastrar veículo
+                        </Button>
+                      </Group>
+                    )}
+
+                    {vehicleOwnerType === 'INSTRUCTOR' && (
+                      <Select
+                        placeholder={selectedBookingInstructorId ? 'Selecione um veículo' : 'Selecione o instrutor primeiro'}
+                        data={activeVehicleOptions}
+                        disabled={!selectedBookingInstructorId || activeVehicleOptions.length === 0}
+                        {...bookingForm.getInputProps('vehicleId')}
+                      />
+                    )}
+                  </Stack>
+
+                  <Textarea label="Observações" placeholder="Opcional" {...bookingForm.getInputProps('notes')} />
+
+                  <Button
+                    type="submit"
+                    loading={isBooking}
+                    disabled={!selectedBookingInstructorId || !bookingDate}
+                  >
+                    Confirmar agendamento
+                  </Button>
+                </Stack>
+              </form>
+            </Paper>
+
+            {lessons.filter((l) => l.status === 'SCHEDULED').length > 0 && (
+              <Paper shadow="xs" radius="md" p="md">
+                <Text fw={600} mb="sm">Minhas próximas aulas:</Text>
+                <Stack gap="xs">
+                  {lessons.filter((l) => l.status === 'SCHEDULED').map((l) => (
+                    <Group key={l.id} justify="space-between">
+                      <Text size="sm">{dayjs(l.date).format('DD/MM/YYYY')} às {l.startTime}</Text>
+                      <Text size="sm" c="dimmed">{l.instructorName}</Text>
+                      <Badge size="sm" color="blue">Agendada</Badge>
+                    </Group>
+                  ))}
+                </Stack>
+              </Paper>
+            )}
+          </Stack>
         </Tabs.Panel>
 
         {/* Lessons Tab */}
@@ -166,14 +567,34 @@ export function StudentProfileView({
                 <Paper key={lesson.id} shadow="xs" radius="md" p="md" withBorder>
                   <Group justify="space-between">
                     <Stack gap={4}>
-                      <Text fw={600}>{lesson.date} — {lesson.startTime}</Text>
+                      <Text fw={600}>{dayjs(lesson.date).format('DD/MM/YYYY')} — {lesson.startTime}</Text>
                       <Text size="sm" c="dimmed">Instrutor: {lesson.instructorName}</Text>
+                      <Text size="sm" c="dimmed">{lesson.durationMinutes} minutos</Text>
                     </Stack>
                     <Group gap="sm">
                       {lesson.rating && <Text size="sm">⭐ {lesson.rating}/10</Text>}
                       <Badge color={STATUS_COLOR[lesson.status] ?? 'gray'}>
                         {STATUS_LABEL[lesson.status] ?? lesson.status}
                       </Badge>
+                      {lesson.status === 'SCHEDULED' && (
+                        <>
+                          <Button
+                            size="xs"
+                            variant="light"
+                            onClick={() => { setReschedulingLessonId(lesson.id); openRescheduleModal(); }}
+                          >
+                            Reagendar
+                          </Button>
+                          <Button
+                            size="xs"
+                            variant="light"
+                            color="red"
+                            onClick={() => { setCancellingLessonId(lesson.id); openCancelModal(); }}
+                          >
+                            Cancelar
+                          </Button>
+                        </>
+                      )}
                     </Group>
                   </Group>
                 </Paper>
@@ -186,14 +607,18 @@ export function StudentProfileView({
         <Tabs.Panel value="progress">
           <Stack gap="xl">
             <Title order={3}>Meu Progresso</Title>
-            <SimpleGrid cols={{ base: 1, sm: 2, md: 4 }} spacing="md">
+            <SimpleGrid cols={{ base: 1, sm: 2, md: 5 }} spacing="md">
               <Paper shadow="xs" radius="md" p="xl" ta="center">
-                <Text size="xl" fw={700} c="blue">{stats.totalLessons}</Text>
+                <Text size="xl" fw={700} c="blue">{stats.scheduledLessons}</Text>
                 <Text size="sm" c="dimmed">Aulas agendadas</Text>
               </Paper>
               <Paper shadow="xs" radius="md" p="xl" ta="center">
                 <Text size="xl" fw={700} c="green">{stats.completedLessons}</Text>
                 <Text size="sm" c="dimmed">Aulas concluídas</Text>
+              </Paper>
+              <Paper shadow="xs" radius="md" p="xl" ta="center">
+                <Text size="xl" fw={700} c="red">{stats.cancelledLessons}</Text>
+                <Text size="sm" c="dimmed">Aulas canceladas</Text>
               </Paper>
               <Paper shadow="xs" radius="md" p="xl" ta="center">
                 <Text size="xl" fw={700} c="yellow">{stats.averageRating.toFixed(1)}</Text>

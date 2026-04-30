@@ -4,7 +4,7 @@ export interface IInstructorDomainDTO {
   name: string;
   email: string;
   licenseNumber: string;
-  category: string;
+  categories: string[];
   licenseStatus: string;
   rating?: number;
   totalLessons?: number;

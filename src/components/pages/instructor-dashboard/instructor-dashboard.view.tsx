@@ -8,7 +8,7 @@ import {
   Modal,
   NumberInput,
   Paper,
-  Select,
+  MultiSelect,
   SimpleGrid,
   Skeleton,
   Stack,
@@ -20,15 +20,18 @@ import {
   ThemeIcon,
 } from '@mantine/core';
 import { useForm } from '@mantine/form';
+import { DatePicker } from '@mantine/dates';
+import dayjs from 'dayjs';
 import {
   IconAlertCircle,
   IconBook,
+  IconCalendar,
   IconChartBar,
   IconCheck,
   IconShieldCheck,
   IconUser,
 } from '@tabler/icons-react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { ROUTES } from '@/constants/routes.constant';
 import type { IInstructorDashboardViewProps } from './instructor-dashboard.model';
 
@@ -71,7 +74,7 @@ function EditProfileModal({
   const form = useForm({
     initialValues: {
       name: instructor?.name ?? '',
-      category: instructor?.category ?? '',
+      categories: instructor?.categories ?? [],
     },
   });
 
@@ -80,7 +83,7 @@ function EditProfileModal({
       <form onSubmit={form.onSubmit((v) => onSave(v))}>
         <Flex direction="column" gap="md">
           <TextInput label="Nome" {...form.getInputProps('name')} />
-          <Select label="Categoria" data={CATEGORY_OPTIONS} {...form.getInputProps('category')} />
+          <MultiSelect label="Categorias" data={CATEGORY_OPTIONS} {...form.getInputProps('categories')} />
           <Button type="submit" loading={isSaving}>Salvar alterações</Button>
         </Flex>
       </form>
@@ -117,12 +120,7 @@ function CompleteLessonModal({
     <Modal opened={opened} onClose={onClose} title="Registrar Aula" centered>
       <form onSubmit={handleSubmit}>
         <Flex direction="column" gap="md">
-          <NumberInput
-            label="Avaliação do aluno (1–10)"
-            min={1}
-            max={10}
-            {...form.getInputProps('rating')}
-          />
+          <NumberInput label="Avaliação do aluno (1–10)" min={1} max={10} {...form.getInputProps('rating')} />
           <Textarea label="Observações" placeholder="Comentários gerais sobre a aula" {...form.getInputProps('notes')} />
           <Textarea label="Dificuldades" placeholder="Pontos a melhorar" {...form.getInputProps('difficulties')} />
           <Button type="submit" loading={isCompleting}>Confirmar aula</Button>
@@ -149,7 +147,16 @@ export function InstructorDashboardView({
   completeLesson,
   isCompleting,
   stats,
+  selectedDate,
+  setSelectedDate,
+  calendarMonth,
+  setCalendarMonth,
+  datesWithLessons,
+  selectedDateLessons,
 }: IInstructorDashboardViewProps) {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const activeTab = searchParams.get('tab') ?? 'dashboard';
+
   return (
     <Container size="lg" py="xl">
       <EditProfileModal
@@ -167,10 +174,12 @@ export function InstructorDashboardView({
         isCompleting={isCompleting}
       />
 
-      <Tabs defaultValue="dashboard">
+      <Tabs value={activeTab} onChange={(tab) => setSearchParams(tab ? { tab } : {})}>
+
         <Tabs.List mb="xl">
           <Tabs.Tab value="dashboard" leftSection={<IconChartBar size={16} />}>Dashboard</Tabs.Tab>
           <Tabs.Tab value="profile" leftSection={<IconUser size={16} />}>Perfil</Tabs.Tab>
+          <Tabs.Tab value="calendar" leftSection={<IconCalendar size={16} />}>Agenda</Tabs.Tab>
           <Tabs.Tab value="lessons" leftSection={<IconBook size={16} />}>Aulas</Tabs.Tab>
           <Tabs.Tab value="detran" leftSection={<IconShieldCheck size={16} />}>DETRAN</Tabs.Tab>
         </Tabs.List>
@@ -179,22 +188,30 @@ export function InstructorDashboardView({
         <Tabs.Panel value="dashboard">
           <Stack gap="xl">
             <Title order={3}>Visão Geral</Title>
-            <SimpleGrid cols={{ base: 1, sm: 2, md: 4 }} spacing="md">
+            <SimpleGrid cols={{ base: 1, sm: 2, md: 6 }} spacing="md">
               <Paper shadow="xs" radius="md" p="xl" ta="center">
                 <Text size="xl" fw={700} c="blue">{stats.totalLessons}</Text>
                 <Text size="sm" c="dimmed">Total de aulas</Text>
+              </Paper>
+              <Paper shadow="xs" radius="md" p="xl" ta="center">
+                <Text size="xl" fw={700} c="teal">{stats.upcomingLessons}</Text>
+                <Text size="sm" c="dimmed">Próximas aulas</Text>
               </Paper>
               <Paper shadow="xs" radius="md" p="xl" ta="center">
                 <Text size="xl" fw={700} c="green">{stats.completedLessons}</Text>
                 <Text size="sm" c="dimmed">Aulas concluídas</Text>
               </Paper>
               <Paper shadow="xs" radius="md" p="xl" ta="center">
+                <Text size="xl" fw={700} c="red">{stats.cancelledLessons}</Text>
+                <Text size="sm" c="dimmed">Aulas canceladas</Text>
+              </Paper>
+              <Paper shadow="xs" radius="md" p="xl" ta="center">
                 <Text size="xl" fw={700} c="yellow">{stats.averageRating.toFixed(1)}</Text>
                 <Text size="sm" c="dimmed">Avaliação média</Text>
               </Paper>
               <Paper shadow="xs" radius="md" p="xl" ta="center">
-                <Text size="xl" fw={700} c="teal">{stats.upcomingLessons}</Text>
-                <Text size="sm" c="dimmed">Próximas aulas</Text>
+                <Text size="xl" fw={700} c="grape">{stats.uniqueStudents}</Text>
+                <Text size="sm" c="dimmed">Alunos atendidos</Text>
               </Paper>
             </SimpleGrid>
             <Paper shadow="xs" radius="md" p="xl" ta="center">
@@ -214,7 +231,7 @@ export function InstructorDashboardView({
                 <Title order={3}>Dados do Instrutor</Title>
                 <Group>
                   <Button component={Link} to={ROUTES.INSTRUCTOR_VEHICLES} variant="light" size="sm">
-                    Cadastrar veículo
+                    Gerenciar veículos
                   </Button>
                   <Button variant="outline" size="sm" onClick={openEditModal}>Editar</Button>
                 </Group>
@@ -223,17 +240,103 @@ export function InstructorDashboardView({
                 <Group><Text fw={600} w={180}>Nome:</Text><Text>{instructor?.name}</Text></Group>
                 <Group><Text fw={600} w={180}>E-mail:</Text><Text>{instructor?.email}</Text></Group>
                 <Group><Text fw={600} w={180}>Nº da CNH:</Text><Text>{instructor?.licenseNumber}</Text></Group>
-                <Group><Text fw={600} w={180}>Categoria:</Text><Badge>{instructor?.category}</Badge></Group>
+                <Group><Text fw={600} w={180}>Categorias:</Text><Group gap={4}>{instructor?.categories.map((cat) => <Badge key={cat}>{cat}</Badge>)}</Group></Group>
                 <Group><Text fw={600} w={180}>Status:</Text><Badge color="green">{instructor?.licenseStatus}</Badge></Group>
               </Stack>
             </Paper>
           )}
         </Tabs.Panel>
 
+        {/* Calendar Tab */}
+        <Tabs.Panel value="calendar">
+          <Stack gap="lg">
+            <Title order={3}>Agenda de Aulas</Title>
+            <SimpleGrid cols={{ base: 1, md: 2 }} spacing="xl">
+              <Paper shadow="xs" radius="md" p="md">
+                <DatePicker
+                  value={selectedDate}
+                  onChange={setSelectedDate}
+                  date={calendarMonth}
+                  onDateChange={setCalendarMonth}
+                  renderDay={(date) => {
+                    const hasLesson = datesWithLessons.has(date);
+                    return (
+                      <Box style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+                        <span>{dayjs(date).date()}</span>
+                        {hasLesson && (
+                          <Box style={{ width: 5, height: 5, borderRadius: '50%', backgroundColor: 'var(--mantine-color-blue-6)', marginTop: 1 }} />
+                        )}
+                      </Box>
+                    );
+                  }}
+                />
+                <Text size="xs" c="dimmed" mt="xs">• Dias com ponto azul têm aulas agendadas</Text>
+              </Paper>
+
+              <Stack gap="md" style={{ minWidth: 0 }}>
+                <Group justify="space-between">
+                  <Text fw={600}>
+                    {selectedDate
+                      ? `Aulas em ${dayjs(selectedDate).format('DD/MM/YYYY')}`
+                      : 'Próximas aulas'}
+                  </Text>
+                  {selectedDate && (
+                    <Button size="xs" variant="subtle" onClick={() => setSelectedDate(null)}>
+                      Ver todas
+                    </Button>
+                  )}
+                </Group>
+
+                {(() => {
+                  const displayed = selectedDate
+                    ? selectedDateLessons
+                    : lessons
+                        .filter((l) => l.status === 'SCHEDULED' || l.status === 'IN_PROGRESS')
+                        .sort((a, b) => a.date.localeCompare(b.date) || a.startTime.localeCompare(b.startTime));
+
+                  if (displayed.length === 0) {
+                    return (
+                      <Box ta="center" py={24}>
+                        <Text c="dimmed" size="sm">
+                          {selectedDate ? 'Nenhuma aula neste dia.' : 'Nenhuma aula agendada.'}
+                        </Text>
+                      </Box>
+                    );
+                  }
+
+                  return displayed.map((lesson) => (
+                    <Paper key={lesson.id} shadow="xs" radius="md" p="md" withBorder>
+                      <Group justify="space-between" wrap="nowrap">
+                        <Stack gap={2} style={{ minWidth: 0 }}>
+                          <Text fw={600} truncate>{lesson.studentName}</Text>
+                          <Text size="sm" c="dimmed">
+                            {dayjs(lesson.date).format('DD/MM/YYYY')} às {lesson.startTime}
+                          </Text>
+                          <Text size="sm" c="dimmed">{lesson.durationMinutes} minutos</Text>
+                        </Stack>
+                        <Group gap="xs" wrap="nowrap">
+                          <Badge color={STATUS_COLOR[lesson.status] ?? 'gray'}>
+                            {STATUS_LABEL[lesson.status] ?? lesson.status}
+                          </Badge>
+                          {lesson.status === 'SCHEDULED' && (
+                            <Button size="xs" variant="light" leftSection={<IconCheck size={14} />} onClick={() => openCompleteModal(lesson.id)}>
+                              Registrar
+                            </Button>
+                          )}
+                        </Group>
+                      </Group>
+                    </Paper>
+                  ));
+                })()}
+              </Stack>
+            </SimpleGrid>
+          </Stack>
+        </Tabs.Panel>
+
         {/* Lessons Tab */}
         <Tabs.Panel value="lessons">
           <Stack gap="md">
-            <Title order={3}>Gerenciar Aulas</Title>
+            <Title order={3}>Todas as Aulas</Title>
             {isLessonsLoading ? (
               Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} h={80} radius="md" />)
             ) : lessons.length === 0 ? (
@@ -253,12 +356,7 @@ export function InstructorDashboardView({
                         {STATUS_LABEL[lesson.status] ?? lesson.status}
                       </Badge>
                       {lesson.status === 'SCHEDULED' && (
-                        <Button
-                          size="xs"
-                          variant="light"
-                          leftSection={<IconCheck size={14} />}
-                          onClick={() => openCompleteModal(lesson.id)}
-                        >
+                        <Button size="xs" variant="light" leftSection={<IconCheck size={14} />} onClick={() => openCompleteModal(lesson.id)}>
                           Registrar
                         </Button>
                       )}
@@ -277,29 +375,23 @@ export function InstructorDashboardView({
             <Paper shadow="xs" radius="md" p="xl">
               <Stack gap="md">
                 <Group>
-                  <ThemeIcon color="green" variant="light" size="lg">
-                    <IconCheck size={18} />
-                  </ThemeIcon>
+                  <ThemeIcon color="green" variant="light" size="lg"><IconCheck size={18} /></ThemeIcon>
                   <Stack gap={2}>
                     <Text fw={600}>CNH Válida</Text>
                     <Text size="sm" c="dimmed">Habilitação verificada e ativa no sistema</Text>
                   </Stack>
                 </Group>
                 <Group>
-                  <ThemeIcon color="green" variant="light" size="lg">
-                    <IconShieldCheck size={18} />
-                  </ThemeIcon>
+                  <ThemeIcon color="green" variant="light" size="lg"><IconShieldCheck size={18} /></ThemeIcon>
                   <Stack gap={2}>
                     <Text fw={600}>Credenciamento Ativo</Text>
                     <Text size="sm" c="dimmed">Instrutor credenciado para ensino de direção</Text>
                   </Stack>
                 </Group>
                 <Group>
-                  <ThemeIcon color="blue" variant="light" size="lg">
-                    <IconAlertCircle size={18} />
-                  </ThemeIcon>
+                  <ThemeIcon color="blue" variant="light" size="lg"><IconAlertCircle size={18} /></ThemeIcon>
                   <Stack gap={2}>
-                    <Text fw={600}>Categoria: {instructor?.category ?? '—'}</Text>
+                    <Text fw={600}>Categorias: {instructor?.categories.join(', ') ?? '—'}</Text>
                     <Text size="sm" c="dimmed">Autorizado para ensinar veículos desta categoria</Text>
                   </Stack>
                 </Group>

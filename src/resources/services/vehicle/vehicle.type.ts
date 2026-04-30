@@ -2,7 +2,12 @@ import type { IVehicleOwnerType } from './dtos/vehicle.domain.dto';
 
 export interface ICreateVehicleInput {
   plate: string;
-  category: string;
+  renavam: string;
+  brand: string;
+  model: string;
+  manufactureYear: number;
+  color: string;
+  categories: string[];
   ownerType: IVehicleOwnerType;
   ownerId: string;
   hasDualControl: boolean;

@@ -1,12 +1,22 @@
-import { Badge, Box, Button, Card, Checkbox, Container, Group, SimpleGrid, Skeleton, Stack, Text, TextInput, Title } from '@mantine/core';
+import { Badge, Box, Button, Card, Checkbox, Container, Group, MultiSelect, Select, SimpleGrid, Skeleton, Stack, Text, TextInput, Title } from '@mantine/core';
 import { useForm } from '@mantine/form';
+import { useNavigate } from 'react-router-dom';
+import { IconArrowLeft } from '@tabler/icons-react';
 import type { IInstructorVehiclesViewProps } from './instructor-vehicles.model';
 
 const CATEGORY_OPTIONS = ['A', 'B', 'AB', 'C', 'D', 'E'];
 
+const currentYear = new Date().getFullYear();
+const YEAR_OPTIONS = Array.from({ length: currentYear - 1899 }, (_, i) => String(currentYear - i));
+
 interface ICreateVehicleFormValues {
   plate: string;
-  category: string;
+  renavam: string;
+  brand: string;
+  model: string;
+  manufactureYear: string;
+  color: string;
+  categories: string[];
   hasDualControl: boolean;
 }
 
@@ -22,7 +32,12 @@ export function InstructorVehiclesView({
   const form = useForm<ICreateVehicleFormValues>({
     initialValues: {
       plate: '',
-      category: 'B',
+      renavam: '',
+      brand: '',
+      model: '',
+      manufactureYear: '',
+      color: '',
+      categories: [],
       hasDualControl: true,
     },
     validate: {
@@ -32,31 +47,57 @@ export function InstructorVehiclesView({
         if (cleaned.length !== 7) return 'A placa deve conter 7 caracteres.';
         return null;
       },
-      category: (value) => (!value ? 'Selecione a categoria.' : null),
+      renavam: (value) => {
+        if (!value.trim()) return 'Informe o RENAVAM.';
+        const cleaned = value.replace(/\D/g, '');
+        if (cleaned.length < 9 || cleaned.length > 11) return 'O RENAVAM deve ter entre 9 e 11 dígitos.';
+        return null;
+      },
+      brand: (value) => (!value.trim() ? 'Informe a marca.' : null),
+      model: (value) => (!value.trim() ? 'Informe o modelo.' : null),
+      manufactureYear: (value) => {
+        if (!value.trim()) return 'Informe o ano de fabricação.';
+        const year = Number(value);
+        if (isNaN(year) || year < 1900 || year > new Date().getFullYear() + 1) return 'Ano inválido.';
+        return null;
+      },
+      color: (value) => (!value.trim() ? 'Informe a cor.' : null),
+      categories: (value) => (value.length === 0 ? 'Selecione ao menos uma categoria.' : null),
     },
   });
 
   const handleSubmit = form.onSubmit((values) => {
     createVehicle({
       plate: values.plate.toUpperCase().trim(),
-      category: values.category,
+      renavam: values.renavam.replace(/\D/g, ''),
+      brand: values.brand.trim(),
+      model: values.model.trim(),
+      manufactureYear: Number(values.manufactureYear),
+      color: values.color.trim(),
+      categories: values.categories,
       hasDualControl: values.hasDualControl,
     });
     form.reset();
   });
 
+  const navigate = useNavigate();
+
   return (
     <Container size="lg" py="xl">
       <Stack gap="xl">
-        <Stack gap={4}>
-          <Title order={2}>Cadastro de Veiculo</Title>
-          <Text c="dimmed">Cadastre seu veiculo para utilizacao nas aulas praticas.</Text>
-        </Stack>
+        <Group justify="space-between" align="flex-start">
+          <Stack gap={4}>
+            <Title order={2}>Cadastro de Veículo</Title>
+            <Text c="dimmed">Cadastre seu veículo para utilização nas aulas práticas.</Text>
+          </Stack>
+          <Button variant="subtle" leftSection={<IconArrowLeft size={16} />} onClick={() => navigate('/dashboard/instructor?tab=profile')}>
+            Voltar
+          </Button>
+        </Group>
 
         <Card shadow="xs" radius="md" p="lg" withBorder>
           <form onSubmit={handleSubmit} noValidate>
             <Stack gap="md">
-              <TextInput label="Owner ID" value={ownerId} readOnly />
               <TextInput
                 label="Placa"
                 placeholder="ABC1D23"
@@ -64,16 +105,38 @@ export function InstructorVehiclesView({
                 {...form.getInputProps('plate')}
               />
               <TextInput
-                label="Categoria"
-                placeholder="B"
-                list="vehicle-category-options"
-                {...form.getInputProps('category')}
+                label="RENAVAM"
+                placeholder="00000000000"
+                {...form.getInputProps('renavam')}
               />
-              <datalist id="vehicle-category-options">
-                {CATEGORY_OPTIONS.map((option) => (
-                  <option key={option} value={option} />
-                ))}
-              </datalist>
+              <TextInput
+                label="Marca"
+                placeholder="Volkswagen"
+                {...form.getInputProps('brand')}
+              />
+              <TextInput
+                label="Modelo"
+                placeholder="Gol"
+                {...form.getInputProps('model')}
+              />
+              <Select
+                label="Ano de Fabricação"
+                placeholder="Selecione o ano"
+                data={YEAR_OPTIONS}
+                searchable
+                {...form.getInputProps('manufactureYear')}
+              />
+              <TextInput
+                label="Cor"
+                placeholder="Branco"
+                {...form.getInputProps('color')}
+              />
+              <MultiSelect
+                label="Categorias"
+                placeholder="Selecione as categorias"
+                data={CATEGORY_OPTIONS}
+                {...form.getInputProps('categories')}
+              />
               <Checkbox
                 label="Possui controle duplo"
                 checked={form.values.hasDualControl}
@@ -109,8 +172,17 @@ export function InstructorVehiclesView({
                         {statusLabels[vehicle.status] ?? vehicle.status}
                       </Badge>
                     </Group>
+                    <Text size="sm" c="dimmed">{vehicle.brand} {vehicle.model}</Text>
                     <Text size="sm" c="dimmed">
-                      Categoria: {vehicle.category}
+                      Ano: {vehicle.manufactureYear} · Cor: {vehicle.color}
+                    </Text>
+                    <Group gap={4}>
+                      {vehicle.categories.map((cat) => (
+                        <Badge key={cat} variant="light" size="sm">{cat}</Badge>
+                      ))}
+                    </Group>
+                    <Text size="sm" c="dimmed">
+                      RENAVAM: {vehicle.renavam}
                     </Text>
                     <Text size="sm" c="dimmed">
                       Controle duplo: {vehicle.hasDualControl ? 'Sim' : 'Nao'}
