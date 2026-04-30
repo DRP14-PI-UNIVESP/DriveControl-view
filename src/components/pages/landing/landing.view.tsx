@@ -44,8 +44,8 @@ const features = [
   },
   {
     icon: IconDeviceMobile,
-    title: 'Integração IoT',
-    description: 'Dados da aula registrados automaticamente pelo dispositivo embarcado no veículo.',
+    title: 'Gestão de Aulas',
+    description: 'Visualização de aulas agendadas, em andamento e concluídas.',
   },
   {
     icon: IconShieldCheck,

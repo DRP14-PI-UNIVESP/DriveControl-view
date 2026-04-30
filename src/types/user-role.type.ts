@@ -1,1 +1,1 @@
-export type IUserRole = 'STUDENT' | 'INSTRUCTOR' | 'ADMIN';
+export type IUserRole = 'STUDENT' | 'INSTRUCTOR';
