@@ -1,9 +1,10 @@
-import { Anchor, Box, Button, Center, Flex, Paper, PasswordInput, Stack, Text, TextInput, Title } from '@mantine/core';
+import { Alert, Anchor, Box, Button, Center, Flex, Paper, PasswordInput, Stack, Text, TextInput, Title } from '@mantine/core';
+import { IconAlertCircle } from '@tabler/icons-react';
 import { Link } from 'react-router-dom';
 import { ROUTES } from '@/constants/routes.constant';
 import type { ISigninPageViewProps } from './signin.model';
 
-export function SigninView({ form, isSubmitting, handleSubmit }: ISigninPageViewProps) {
+export function SigninView({ form, isSubmitting, handleSubmit, errorMessage }: ISigninPageViewProps) {
   return (
     <Center mih="100vh" bg="gray.0">
       <Box w="100%" maw={440} px="md">
@@ -20,6 +21,11 @@ export function SigninView({ form, isSubmitting, handleSubmit }: ISigninPageView
         <Paper shadow="sm" radius="md" p="xl">
           <form onSubmit={handleSubmit} noValidate>
             <Flex direction="column" gap="md">
+              {errorMessage && (
+                <Alert icon={<IconAlertCircle size={16} />} color="red" variant="light">
+                  {errorMessage}
+                </Alert>
+              )}
               <TextInput
                 label="E-mail"
                 placeholder="seu@email.com"

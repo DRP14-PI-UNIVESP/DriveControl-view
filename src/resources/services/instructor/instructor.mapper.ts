@@ -11,6 +11,8 @@ class InstructorMapper {
       licenseNumber: persistence.license_number,
       categories: persistence.categories,
       licenseStatus: persistence.license_status,
+      phone: persistence.phone,
+      location: persistence.location,
       rating: persistence.rating,
       totalLessons: persistence.total_lessons,
     };
@@ -25,6 +27,8 @@ class InstructorMapper {
       license_number: domain.licenseNumber,
       categories: domain.categories,
       license_status: domain.licenseStatus,
+      phone: domain.phone,
+      location: domain.location,
       rating: domain.rating,
       total_lessons: domain.totalLessons,
     };

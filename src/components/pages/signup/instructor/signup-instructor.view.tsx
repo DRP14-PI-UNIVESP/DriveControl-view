@@ -59,6 +59,16 @@ export function SignupInstructorView({ form, isSubmitting, handleSubmit }: ISign
                 required
                 {...form.getInputProps('categories')}
               />
+              <TextInput
+                label="Telefone"
+                placeholder="(11) 99999-9999"
+                {...form.getInputProps('phone')}
+              />
+              <TextInput
+                label="Local de atuação"
+                placeholder="Ex: Zona Sul, São Paulo - SP"
+                {...form.getInputProps('location')}
+              />
               <PasswordInput
                 label="Senha"
                 placeholder="Mínimo 6 caracteres"

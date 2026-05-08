@@ -10,6 +10,8 @@ export interface ILessonPersistenceDTO {
   end_time: string;
   duration_minutes: number;
   rating?: number;
+  student_rating?: number;
+  student_rating_note?: string;
   notes?: string;
   difficulties?: string;
   status: string;
