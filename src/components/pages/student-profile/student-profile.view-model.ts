@@ -10,6 +10,7 @@ import { lessonQueryKeys } from '@/resources/services/lesson';
 import { instructorQueryKeys } from '@/resources/services/instructor';
 import { vehicleQueryKeys } from '@/resources/services/vehicle';
 import type { ICreateLessonInput, IRescheduleLessonInput } from '@/resources/services/lesson';
+import type { IRateLessonInput } from '@/resources/services/lesson/lesson.type';
 import type { ICreateVehicleInput } from '@/resources/services/vehicle';
 import type { IVehicleDomainDTO } from '@/resources/services/vehicle/dtos/vehicle.domain.dto';
 import type { IStudentProfilePageProps } from './student-profile.model';
@@ -33,6 +34,8 @@ export function useStudentProfileViewModel({
   const [reschedulingLessonId, setReschedulingLessonId] = useState<string | null>(null);
   const [isCancelModalOpen, { open: openCancelModal, close: closeCancelModal }] = useDisclosure(false);
   const [cancellingLessonId, setCancellingLessonId] = useState<string | null>(null);
+  const [isRateModalOpen, { open: openRateModal, close: closeRateModal }] = useDisclosure(false);
+  const [ratingLessonId, setRatingLessonId] = useState<string | null>(null);
 
   const { data: student, isPending: isStudentLoading } = useQuery({
     queryKey: studentQueryKeys.me(),
@@ -154,6 +157,19 @@ export function useStudentProfileViewModel({
     },
   });
 
+  const rateLessonMutation = useMutation({
+    mutationFn: ({ id, input }: { id: string; input: IRateLessonInput }) => lessonService.rate(id, input),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: lessonQueryKeys.byStudent(student?.id ?? '') });
+      notifications.show({ title: 'Avaliação enviada!', message: 'Obrigado por avaliar o instrutor.', color: 'green' });
+      closeRateModal();
+      setRatingLessonId(null);
+    },
+    onError: () => {
+      notifications.show({ title: 'Erro', message: 'Não foi possível enviar a avaliação.', color: 'red' });
+    },
+  });
+
   const bookLessonMutation = useMutation({
     mutationFn: (input: ICreateLessonInput) => lessonService.create(input),
     onSuccess: () => {
@@ -229,5 +245,12 @@ export function useStudentProfileViewModel({
     isRescheduling: rescheduleLessonMutation.isPending,
     bookLesson: bookLessonMutation.mutate,
     isBooking: bookLessonMutation.isPending,
+    rateLesson: rateLessonMutation.mutate,
+    isRating: rateLessonMutation.isPending,
+    isRateModalOpen,
+    openRateModal,
+    closeRateModal,
+    ratingLessonId,
+    setRatingLessonId,
   };
 }

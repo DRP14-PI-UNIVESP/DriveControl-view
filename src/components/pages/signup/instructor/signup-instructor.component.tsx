@@ -19,6 +19,8 @@ export function SignupInstructorPage() {
         password: values.password,
         licenseNumber: values.licenseNumber,
         categories: values.categories,
+        phone: values.phone || undefined,
+        location: values.location || undefined,
       });
       await signin({ email: values.email, password: values.password });
       void navigate(ROUTES.INSTRUCTOR_DASHBOARD, { replace: true });

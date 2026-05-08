@@ -15,6 +15,8 @@ export function useSignupInstructorViewModel({ onSubmit }: ISignupInstructorPage
       confirmPassword: '',
       licenseNumber: '',
       categories: [],
+      phone: '',
+      location: '',
     },
     validate: zodResolver(signupInstructorValidationSchema),
   });

@@ -15,6 +15,8 @@ class LessonMapper {
       endTime: persistence.end_time,
       durationMinutes: persistence.duration_minutes,
       rating: persistence.rating,
+      studentRating: persistence.student_rating,
+      studentRatingNote: persistence.student_rating_note,
       notes: persistence.notes,
       difficulties: persistence.difficulties,
       status: persistence.status as ILessonStatus,

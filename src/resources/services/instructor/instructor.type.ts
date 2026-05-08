@@ -10,6 +10,8 @@ export interface ICreateInstructorInput {
   password: string;
   licenseNumber: string;
   categories: string[];
+  phone?: string;
+  location?: string;
 }
 
 export type IUpdateInstructorInput = Partial<Omit<ICreateInstructorInput, 'password'>>;

@@ -6,6 +6,8 @@ export interface IInstructorDomainDTO {
   licenseNumber: string;
   categories: string[];
   licenseStatus: string;
+  phone?: string;
+  location?: string;
   rating?: number;
   totalLessons?: number;
 }

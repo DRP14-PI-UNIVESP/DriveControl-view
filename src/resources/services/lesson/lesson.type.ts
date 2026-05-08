@@ -32,6 +32,11 @@ export interface IBookedTime {
   durationMinutes: number;
 }
 
+export interface IRateLessonInput {
+  studentRating: number;
+  studentRatingNote?: string;
+}
+
 export interface IRescheduleLessonInput {
   date: string;
   startTime: string;

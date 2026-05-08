@@ -12,6 +12,8 @@ export interface ILessonDomainDTO {
   endTime: string;
   durationMinutes: number;
   rating?: number;
+  studentRating?: number;
+  studentRatingNote?: string;
   notes?: string;
   difficulties?: string;
   status: ILessonStatus;

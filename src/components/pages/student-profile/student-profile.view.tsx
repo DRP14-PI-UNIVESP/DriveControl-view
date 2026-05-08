@@ -9,6 +9,7 @@ import {
   MultiSelect,
   NumberInput,
   Paper,
+  Rating,
   Select,
   SegmentedControl,
   SimpleGrid,
@@ -20,6 +21,7 @@ import {
   Textarea,
   Title,
 } from '@mantine/core';
+import { useState } from 'react';
 import { useForm } from '@mantine/form';
 import { DatePickerInput } from '@mantine/dates';
 import dayjs from 'dayjs';
@@ -263,6 +265,45 @@ function RescheduleModal({
   );
 }
 
+function RateModal({
+  opened,
+  onClose,
+  onConfirm,
+  isRating,
+}: {
+  opened: boolean;
+  onClose: () => void;
+  onConfirm: (rating: number, note?: string) => void;
+  isRating: boolean;
+}) {
+  const [value, setValue] = useState(0);
+  const [note, setNote] = useState('');
+  return (
+    <Modal opened={opened} onClose={onClose} title="Avaliar Instrutor" centered>
+      <Stack gap="md">
+        <Text size="sm">Como você avalia o instrutor nesta aula?</Text>
+        <Group justify="center">
+          <Rating size="xl" value={value} onChange={setValue} count={5} />
+        </Group>
+        <Text size="xs" c="dimmed" ta="center">{value > 0 ? `${value} de 5 estrelas` : 'Selecione uma nota'}</Text>
+        <Textarea
+          label="Comentário"
+          placeholder="Conte como foi a aula (opcional)"
+          value={note}
+          onChange={(e) => setNote(e.currentTarget.value)}
+          minRows={3}
+        />
+        <Group justify="flex-end">
+          <Button variant="default" onClick={onClose}>Cancelar</Button>
+          <Button color="yellow" loading={isRating} disabled={value === 0} onClick={() => onConfirm(value, note || undefined)}>
+            Enviar avaliação
+          </Button>
+        </Group>
+      </Stack>
+    </Modal>
+  );
+}
+
 export function StudentProfileView({
   student,
   lessons,
@@ -306,6 +347,13 @@ export function StudentProfileView({
   isRescheduling,
   bookLesson,
   isBooking,
+  rateLesson,
+  isRating,
+  isRateModalOpen,
+  openRateModal,
+  closeRateModal,
+  ratingLessonId,
+  setRatingLessonId,
 }: IStudentProfileViewProps) {
   const bookingForm = useForm({
     initialValues: {
@@ -385,6 +433,12 @@ export function StudentProfileView({
         lesson={lessons.find((l) => l.id === reschedulingLessonId) ?? null}
         onReschedule={(input) => { if (reschedulingLessonId) rescheduleLesson({ id: reschedulingLessonId, input }); }}
         isRescheduling={isRescheduling}
+      />
+      <RateModal
+        opened={isRateModalOpen}
+        onClose={() => { closeRateModal(); setRatingLessonId(null); }}
+        onConfirm={(rating, note) => { if (ratingLessonId) rateLesson({ id: ratingLessonId, input: { studentRating: rating, studentRatingNote: note } }); }}
+        isRating={isRating}
       />
 
       <Tabs defaultValue="profile">
@@ -572,10 +626,23 @@ export function StudentProfileView({
                       <Text size="sm" c="dimmed">{lesson.durationMinutes} minutos</Text>
                     </Stack>
                     <Group gap="sm">
-                      {lesson.rating && <Text size="sm">⭐ {lesson.rating}/10</Text>}
                       <Badge color={STATUS_COLOR[lesson.status] ?? 'gray'}>
                         {STATUS_LABEL[lesson.status] ?? lesson.status}
                       </Badge>
+                      {lesson.status === 'COMPLETED' && (
+                        lesson.studentRating !== undefined ? (
+                          <Text size="sm">{'⭐'.repeat(lesson.studentRating)} {lesson.studentRating}/5</Text>
+                        ) : (
+                          <Button
+                            size="xs"
+                            variant="light"
+                            color="yellow"
+                            onClick={() => { setRatingLessonId(lesson.id); openRateModal(); }}
+                          >
+                            Avaliar instrutor
+                          </Button>
+                        )
+                      )}
                       {lesson.status === 'SCHEDULED' && (
                         <>
                           <Button

@@ -2,7 +2,7 @@ import type { IHttpClient } from '@/lib/http-client';
 import { lessonMapper } from './lesson.mapper';
 import type { ILessonDomainDTO } from './dtos/lesson.domain.dto';
 import type { ILessonPersistenceDTO } from './dtos/lesson.persistence.dto';
-import type { IBookedTime, ICompleteLessonInput, ICreateLessonInput, ICreateLessonByInstructorInput, IListLessonsParams, IRescheduleLessonInput } from './lesson.type';
+import type { IBookedTime, ICompleteLessonInput, ICreateLessonInput, ICreateLessonByInstructorInput, IListLessonsParams, IRateLessonInput, IRescheduleLessonInput } from './lesson.type';
 
 export class LessonService {
   private readonly httpClient: IHttpClient;
@@ -54,6 +54,11 @@ export class LessonService {
 
   async cancel(id: string, reason?: string): Promise<ILessonDomainDTO> {
     const response = await this.httpClient.patch<ILessonPersistenceDTO>(`/lessons/${id}/cancel`, { reason });
+    return lessonMapper.toDomain(response.data);
+  }
+
+  async rate(id: string, input: IRateLessonInput): Promise<ILessonDomainDTO> {
+    const response = await this.httpClient.patch<ILessonPersistenceDTO>(`/lessons/${id}/rate`, input);
     return lessonMapper.toDomain(response.data);
   }
 }
