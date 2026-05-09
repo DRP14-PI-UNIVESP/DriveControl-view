@@ -21,6 +21,7 @@ import {
 } from '@mantine/core';
 import { useForm } from '@mantine/form';
 import { DatePicker } from '@mantine/dates';
+import { useEffect } from 'react';
 import dayjs from 'dayjs';
 import {
   IconAlertCircle,
@@ -58,6 +59,25 @@ const STATUS_LABEL: Record<string, string> = {
   CANCELLED: 'Cancelada',
 };
 
+function parseLocation(location?: string | null): { cep: string; street: string } {
+  if (!location) {
+    return { cep: '', street: '' };
+  }
+
+  const structuredMatch = location.match(/^CEP:\s*(.+?)\s*\|\s*Rua:\s*(.+)$/i);
+  if (structuredMatch) {
+    return {
+      cep: structuredMatch[1]?.trim() ?? '',
+      street: structuredMatch[2]?.trim() ?? '',
+    };
+  }
+
+  return {
+    cep: '',
+    street: location.trim(),
+  };
+}
+
 function EditProfileModal({
   opened,
   onClose,
@@ -71,19 +91,57 @@ function EditProfileModal({
   onSave: IInstructorDashboardViewProps['updateInstructor'];
   isSaving: boolean;
 }) {
+  const parsedLocation = parseLocation(instructor?.location);
+
   const form = useForm({
     initialValues: {
       name: instructor?.name ?? '',
+      email: instructor?.email ?? '',
+      licenseNumber: instructor?.licenseNumber ?? '',
+      phone: instructor?.phone ?? '',
       categories: instructor?.categories ?? [],
+      lessonLocationCep: parsedLocation.cep,
+      lessonLocationStreet: parsedLocation.street,
     },
   });
 
+  useEffect(() => {
+    const currentLocation = parseLocation(instructor?.location);
+    form.setValues({
+      name: instructor?.name ?? '',
+      email: instructor?.email ?? '',
+      licenseNumber: instructor?.licenseNumber ?? '',
+      phone: instructor?.phone ?? '',
+      categories: instructor?.categories ?? [],
+      lessonLocationCep: currentLocation.cep,
+      lessonLocationStreet: currentLocation.street,
+    });
+    form.resetDirty();
+  }, [instructor, opened]); // eslint-disable-line react-hooks/exhaustive-deps
+
   return (
     <Modal opened={opened} onClose={onClose} title="Editar Perfil" centered>
-      <form onSubmit={form.onSubmit((v) => onSave(v))}>
+      <form
+        onSubmit={form.onSubmit((v) => onSave({
+          name: v.name,
+          categories: v.categories,
+          phone: v.phone,
+          location: `CEP: ${v.lessonLocationCep.trim()} | Rua: ${v.lessonLocationStreet.trim()}`,
+        }))}
+      >
         <Flex direction="column" gap="md">
           <TextInput label="Nome" {...form.getInputProps('name')} />
+          <TextInput label="E-mail" disabled {...form.getInputProps('email')} />
+          <TextInput label="Nº da CNH" disabled {...form.getInputProps('licenseNumber')} />
+          <TextInput label="Telefone" {...form.getInputProps('phone')} />
           <MultiSelect label="Categorias" data={CATEGORY_OPTIONS} {...form.getInputProps('categories')} />
+          <Paper withBorder radius="md" p="md">
+            <Stack gap="sm">
+              <Title order={5}>Local das aulas</Title>
+              <TextInput label="CEP" placeholder="00000-000" {...form.getInputProps('lessonLocationCep')} />
+              <TextInput label="Rua" placeholder="Nome da rua" {...form.getInputProps('lessonLocationStreet')} />
+            </Stack>
+          </Paper>
           <Button type="submit" loading={isSaving}>Salvar alterações</Button>
         </Flex>
       </form>
@@ -156,6 +214,7 @@ export function InstructorDashboardView({
 }: IInstructorDashboardViewProps) {
   const [searchParams, setSearchParams] = useSearchParams();
   const activeTab = searchParams.get('tab') ?? 'dashboard';
+  const lessonLocation = parseLocation(instructor?.location);
 
   return (
     <Container size="lg" py="xl">
@@ -240,8 +299,12 @@ export function InstructorDashboardView({
                 <Group><Text fw={600} w={180}>Nome:</Text><Text>{instructor?.name}</Text></Group>
                 <Group><Text fw={600} w={180}>E-mail:</Text><Text>{instructor?.email}</Text></Group>
                 <Group><Text fw={600} w={180}>Nº da CNH:</Text><Text>{instructor?.licenseNumber}</Text></Group>
+                <Group><Text fw={600} w={180}>Telefone:</Text><Text>{instructor?.phone ?? '—'}</Text></Group>
                 <Group><Text fw={600} w={180}>Categorias:</Text><Group gap={4}>{instructor?.categories.map((cat) => <Badge key={cat}>{cat}</Badge>)}</Group></Group>
                 <Group><Text fw={600} w={180}>Status:</Text><Badge color="green">{instructor?.licenseStatus}</Badge></Group>
+                <Title order={5} mt="md">Local das aulas</Title>
+                <Group><Text fw={600} w={180}>CEP:</Text><Text>{lessonLocation.cep || '—'}</Text></Group>
+                <Group><Text fw={600} w={180}>Rua:</Text><Text>{lessonLocation.street || '—'}</Text></Group>
               </Stack>
             </Paper>
           )}

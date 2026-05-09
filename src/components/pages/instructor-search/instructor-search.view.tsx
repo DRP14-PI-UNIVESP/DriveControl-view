@@ -1,4 +1,5 @@
 import {
+  Alert,
   Badge,
   Box,
   Button,
@@ -105,6 +106,12 @@ export function InstructorSearchView({
   setSearch,
   categoryFilter,
   setCategoryFilter,
+  regionFilter,
+  setRegionFilter,
+  radiusKmFilter,
+  setRadiusKmFilter,
+  applyFilters,
+  errorMessage,
 }: IInstructorSearchViewProps) {
   const [selectedInstructor, setSelectedInstructor] = useState<IInstructorDomainDTO | null>(null);
 
@@ -132,7 +139,41 @@ export function InstructorSearchView({
             clearable
             w={220}
           />
+          <TextInput
+            placeholder="Buscar por localidade (CEP ou endereço)"
+            leftSection={<IconMapPin size={16} />}
+            value={regionFilter}
+            onChange={(e) => setRegionFilter(e.currentTarget.value)}
+            style={{ flex: 1, minWidth: 260 }}
+          />
+          <Group gap="xs" wrap="nowrap">
+            <Text size="sm" fw={500}>Raio de busca</Text>
+            <Select
+              data={[
+                { value: '3', label: '3 km' },
+                { value: '5', label: '5 km' },
+                { value: '10', label: '10 km' },
+                { value: '20', label: '20 km' },
+                { value: '30', label: '30 km' },
+              ]}
+              value={radiusKmFilter}
+              onChange={(value) => setRadiusKmFilter(value ?? '5')}
+              w={120}
+            />
+          </Group>
+          <Button onClick={applyFilters} leftSection={<IconSearch size={16} />}>
+            Buscar
+          </Button>
         </Flex>
+        <Text size="xs" c="dimmed" mt={-8}>
+          Para busca por localidade, informe um CEP (ex: 01001-000) ou um endereço.
+        </Text>
+
+        {errorMessage && (
+          <Alert color="red" variant="light">
+            {errorMessage}
+          </Alert>
+        )}
 
         {isPending ? (
           <SimpleGrid cols={{ base: 1, sm: 2, md: 3 }} spacing="md">

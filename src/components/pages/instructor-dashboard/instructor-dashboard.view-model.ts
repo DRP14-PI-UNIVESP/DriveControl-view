@@ -35,7 +35,7 @@ export function useInstructorDashboardViewModel({
   });
 
   const updateMutation = useMutation({
-    mutationFn: (input: { name?: string; categories?: string[] }) =>
+    mutationFn: (input: { name?: string; categories?: string[]; phone?: string; location?: string }) =>
       instructorService.update(instructor?.id ?? '', input),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: instructorQueryKeys.me() });
