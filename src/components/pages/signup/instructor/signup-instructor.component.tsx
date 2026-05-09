@@ -12,6 +12,12 @@ export function SignupInstructorPage() {
   const navigate = useNavigate();
 
   const handleSubmit = async (values: ISignupInstructorFormValues) => {
+    const zipCode = values.zipCode?.trim();
+    const street = values.street?.trim();
+    const location = zipCode || street
+      ? `CEP: ${zipCode || '—'} | Rua: ${street || '—'}`
+      : undefined;
+
     try {
       await instructorService.create({
         name: values.name,
@@ -20,7 +26,7 @@ export function SignupInstructorPage() {
         licenseNumber: values.licenseNumber,
         categories: values.categories,
         phone: values.phone || undefined,
-        location: values.location || undefined,
+        location,
       });
       await signin({ email: values.email, password: values.password });
       void navigate(ROUTES.INSTRUCTOR_DASHBOARD, { replace: true });

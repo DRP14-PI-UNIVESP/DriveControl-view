@@ -10,7 +10,8 @@ export const signupInstructorValidationSchema = z
     licenseNumber: z.string().min(9, 'Número de CNH inválido'),
     categories: z.array(z.string()).min(1, 'Selecione ao menos uma categoria'),
     phone: z.string().optional(),
-    location: z.string().optional(),
+    zipCode: z.string().optional(),
+    street: z.string().optional(),
   })
   .refine((data) => data.password === data.confirmPassword, {
     message: 'As senhas não coincidem',

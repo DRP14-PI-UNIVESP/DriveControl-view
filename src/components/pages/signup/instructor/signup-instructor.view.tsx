@@ -65,9 +65,14 @@ export function SignupInstructorView({ form, isSubmitting, handleSubmit }: ISign
                 {...form.getInputProps('phone')}
               />
               <TextInput
-                label="Local de atuação"
-                placeholder="Ex: Zona Sul, São Paulo - SP"
-                {...form.getInputProps('location')}
+                label="CEP"
+                placeholder="00000-000"
+                {...form.getInputProps('zipCode')}
+              />
+              <TextInput
+                label="Rua"
+                placeholder="Nome da rua"
+                {...form.getInputProps('street')}
               />
               <PasswordInput
                 label="Senha"

@@ -2,6 +2,8 @@ import type { IBaseRequestParams } from '@/types/http.type';
 
 export interface IListInstructorsParams extends IBaseRequestParams {
   category?: string;
+  region?: string;
+  radiusKm?: number;
 }
 
 export interface ICreateInstructorInput {
