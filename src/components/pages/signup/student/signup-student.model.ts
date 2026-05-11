@@ -1,4 +1,5 @@
 import * as z from 'zod';
+import { isValidCPF } from '@/lib/masks';
 import type { useSignupStudentViewModel } from './signup-student.view-model';
 
 export const signupStudentValidationSchema = z
@@ -7,7 +8,7 @@ export const signupStudentValidationSchema = z
     email: z.string().email('E-mail inválido'),
     password: z.string().min(6, 'Mínimo de 6 caracteres'),
     confirmPassword: z.string(),
-    cpf: z.string().length(11, 'CPF deve ter 11 dígitos (somente números)'),
+    cpf: z.string().min(14, 'CPF deve ter 11 dígitos').max(14).refine(isValidCPF, 'CPF inválido'),
     desiredCategory: z.string().min(1, 'Selecione uma categoria'),
   })
   .refine((data) => data.password === data.confirmPassword, {

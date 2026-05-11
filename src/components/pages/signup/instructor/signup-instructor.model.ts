@@ -9,8 +9,14 @@ export const signupInstructorValidationSchema = z
     confirmPassword: z.string(),
     licenseNumber: z.string().min(9, 'Número de CNH inválido'),
     categories: z.array(z.string()).min(1, 'Selecione ao menos uma categoria'),
-    phone: z.string().optional(),
-    zipCode: z.string().optional(),
+    phone: z.string().optional().refine(
+      (val) => !val || val.replace(/\D/g, '').length === 11,
+      'Telefone deve ter 11 dígitos (DDD + número)',
+    ),
+    zipCode: z.string().optional().refine(
+      (val) => !val || val.replace(/\D/g, '').length === 8,
+      'CEP deve ter 8 dígitos',
+    ),
     street: z.string().optional(),
   })
   .refine((data) => data.password === data.confirmPassword, {

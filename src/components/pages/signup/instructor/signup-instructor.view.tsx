@@ -14,6 +14,7 @@ import {
 } from '@mantine/core';
 import { Link } from 'react-router-dom';
 import { ROUTES } from '@/constants/routes.constant';
+import { maskPhone, maskCEP, maskCNH } from '@/lib/masks';
 import { INSTRUCTOR_CATEGORY_OPTIONS } from './signup-instructor.model';
 import type { ISignupInstructorViewProps } from './signup-instructor.model';
 
@@ -38,19 +39,23 @@ export function SignupInstructorView({ form, isSubmitting, handleSubmit }: ISign
                 label="Nome completo"
                 placeholder="Seu nome"
                 required
+                autoComplete="name"
                 {...form.getInputProps('name')}
               />
               <TextInput
                 label="E-mail"
                 placeholder="seu@email.com"
                 required
+                autoComplete="email"
                 {...form.getInputProps('email')}
               />
               <TextInput
                 label="Número da CNH"
-                placeholder="Número da sua habilitação"
+                placeholder="00000000000"
+                maxLength={11}
                 required
                 {...form.getInputProps('licenseNumber')}
+                onChange={(e) => form.setFieldValue('licenseNumber', maskCNH(e.target.value))}
               />
               <MultiSelect
                 label="Categorias habilitadas"
@@ -62,28 +67,37 @@ export function SignupInstructorView({ form, isSubmitting, handleSubmit }: ISign
               <TextInput
                 label="Telefone"
                 placeholder="(11) 99999-9999"
+                maxLength={15}
+                autoComplete="tel"
                 {...form.getInputProps('phone')}
+                onChange={(e) => form.setFieldValue('phone', maskPhone(e.target.value))}
               />
               <TextInput
                 label="CEP"
                 placeholder="00000-000"
+                maxLength={9}
+                autoComplete="postal-code"
                 {...form.getInputProps('zipCode')}
+                onChange={(e) => form.setFieldValue('zipCode', maskCEP(e.target.value))}
               />
               <TextInput
                 label="Rua"
                 placeholder="Nome da rua"
+                autoComplete="street-address"
                 {...form.getInputProps('street')}
               />
               <PasswordInput
                 label="Senha"
                 placeholder="Mínimo 6 caracteres"
                 required
+                autoComplete="new-password"
                 {...form.getInputProps('password')}
               />
               <PasswordInput
                 label="Confirmar senha"
                 placeholder="Repita a senha"
                 required
+                autoComplete="new-password"
                 {...form.getInputProps('confirmPassword')}
               />
               <Button type="submit" fullWidth loading={isSubmitting} mt="sm">

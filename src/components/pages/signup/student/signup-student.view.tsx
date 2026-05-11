@@ -14,6 +14,7 @@ import {
 } from '@mantine/core';
 import { Link } from 'react-router-dom';
 import { ROUTES } from '@/constants/routes.constant';
+import { maskCPF } from '@/lib/masks';
 import { CATEGORY_OPTIONS } from './signup-student.model';
 import type { ISignupStudentViewProps } from './signup-student.model';
 
@@ -38,20 +39,23 @@ export function SignupStudentView({ form, isSubmitting, handleSubmit }: ISignupS
                 label="Nome completo"
                 placeholder="Seu nome"
                 required
+                autoComplete="name"
                 {...form.getInputProps('name')}
               />
               <TextInput
                 label="E-mail"
                 placeholder="seu@email.com"
                 required
+                autoComplete="email"
                 {...form.getInputProps('email')}
               />
               <TextInput
                 label="CPF"
-                placeholder="Somente números"
-                maxLength={11}
+                placeholder="000.000.000-00"
+                maxLength={14}
                 required
                 {...form.getInputProps('cpf')}
+                onChange={(e) => form.setFieldValue('cpf', maskCPF(e.target.value))}
               />
               <Select
                 label="Categoria desejada"
@@ -64,12 +68,14 @@ export function SignupStudentView({ form, isSubmitting, handleSubmit }: ISignupS
                 label="Senha"
                 placeholder="Mínimo 6 caracteres"
                 required
+                autoComplete="new-password"
                 {...form.getInputProps('password')}
               />
               <PasswordInput
                 label="Confirmar senha"
                 placeholder="Repita a senha"
                 required
+                autoComplete="new-password"
                 {...form.getInputProps('confirmPassword')}
               />
               <Button type="submit" fullWidth loading={isSubmitting} mt="sm">

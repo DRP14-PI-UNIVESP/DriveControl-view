@@ -30,12 +30,14 @@ export function SigninView({ form, isSubmitting, handleSubmit, errorMessage }: I
                 label="E-mail"
                 placeholder="seu@email.com"
                 required
+                autoComplete="email"
                 {...form.getInputProps('email')}
               />
               <PasswordInput
                 label="Senha"
                 placeholder="Sua senha"
                 required
+                autoComplete="current-password"
                 {...form.getInputProps('password')}
               />
               <Button type="submit" fullWidth loading={isSubmitting} mt="sm">

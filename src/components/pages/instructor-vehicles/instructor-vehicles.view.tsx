@@ -2,6 +2,7 @@ import { Badge, Box, Button, Card, Checkbox, Container, Group, MultiSelect, Sele
 import { useForm } from '@mantine/form';
 import { useNavigate } from 'react-router-dom';
 import { IconArrowLeft } from '@tabler/icons-react';
+import { maskPlate, maskRENAVAM } from '@/lib/masks';
 import type { IInstructorVehiclesViewProps } from './instructor-vehicles.model';
 
 const CATEGORY_OPTIONS = ['A', 'B', 'AB', 'C', 'D', 'E'];
@@ -21,7 +22,7 @@ interface ICreateVehicleFormValues {
 }
 
 export function InstructorVehiclesView({
-  ownerId,
+  ownerId: _ownerId,
   vehicles,
   isVehiclesLoading,
   createVehicle,
@@ -43,14 +44,12 @@ export function InstructorVehiclesView({
     validate: {
       plate: (value) => {
         if (!value.trim()) return 'Informe a placa.';
-        const cleaned = value.toUpperCase().replace(/[^A-Z0-9]/g, '');
-        if (cleaned.length !== 7) return 'A placa deve conter 7 caracteres.';
+        if (value.length !== 7) return 'A placa deve conter 7 caracteres (ex: ABC1D23).';
         return null;
       },
       renavam: (value) => {
         if (!value.trim()) return 'Informe o RENAVAM.';
-        const cleaned = value.replace(/\D/g, '');
-        if (cleaned.length < 9 || cleaned.length > 11) return 'O RENAVAM deve ter entre 9 e 11 dígitos.';
+        if (value.length < 9 || value.length > 11) return 'O RENAVAM deve ter entre 9 e 11 dígitos.';
         return null;
       },
       brand: (value) => (!value.trim() ? 'Informe a marca.' : null),
@@ -103,11 +102,14 @@ export function InstructorVehiclesView({
                 placeholder="ABC1D23"
                 maxLength={7}
                 {...form.getInputProps('plate')}
+                onChange={(e) => form.setFieldValue('plate', maskPlate(e.target.value))}
               />
               <TextInput
                 label="RENAVAM"
                 placeholder="00000000000"
+                maxLength={11}
                 {...form.getInputProps('renavam')}
+                onChange={(e) => form.setFieldValue('renavam', maskRENAVAM(e.target.value))}
               />
               <TextInput
                 label="Marca"
