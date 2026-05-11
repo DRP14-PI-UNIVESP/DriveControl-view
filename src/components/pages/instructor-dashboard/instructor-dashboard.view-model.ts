@@ -92,6 +92,54 @@ export function useInstructorDashboardViewModel({
       : 0;
   const totalDriveMinutes = completedLessons.reduce((sum, l) => sum + l.durationMinutes, 0);
 
+  // ── Análise de dados ──
+
+  // Aulas por mês (concluídas vs canceladas)
+  const lessonsByMonth = useMemo(() => {
+    const map: Record<string, { month: string; concluidas: number; canceladas: number }> = {};
+    lessons.forEach((l) => {
+      const month = dayjs(l.date).format('MMM/YY');
+      if (!map[month]) map[month] = { month, concluidas: 0, canceladas: 0 };
+      if (l.status === 'COMPLETED') map[month].concluidas++;
+      else if (l.status === 'CANCELLED') map[month].canceladas++;
+    });
+    return Object.values(map).sort((a, b) =>
+      dayjs(a.month, 'MMM/YY').valueOf() - dayjs(b.month, 'MMM/YY').valueOf(),
+    );
+  }, [lessons]);
+
+  // Horários mais procurados
+  const popularTimes = useMemo(() => {
+    const map: Record<string, number> = {};
+    lessons.filter((l) => l.status !== 'CANCELLED').forEach((l) => {
+      const hour = l.startTime.slice(0, 5);
+      map[hour] = (map[hour] ?? 0) + 1;
+    });
+    return Object.entries(map)
+      .map(([horario, aulas]) => ({ horario, aulas }))
+      .sort((a, b) => a.horario.localeCompare(b.horario));
+  }, [lessons]);
+
+  // Evolução da avaliação (média por mês)
+  const ratingOverTime = useMemo(() => {
+    const map: Record<string, { sum: number; count: number }> = {};
+    completedLessons.forEach((l) => {
+      if (l.studentRating == null) return;
+      const month = dayjs(l.date).format('MMM/YY');
+      if (!map[month]) map[month] = { sum: 0, count: 0 };
+      map[month].sum += l.studentRating;
+      map[month].count++;
+    });
+    return Object.entries(map)
+      .map(([month, v]) => ({ month, media: Number((v.sum / v.count).toFixed(1)) }))
+      .sort((a, b) => dayjs(a.month, 'MMM/YY').valueOf() - dayjs(b.month, 'MMM/YY').valueOf());
+  }, [completedLessons]);
+
+  // Taxa de cancelamento
+  const cancellationRate = lessons.length > 0
+    ? Number(((cancelledLessons.length / lessons.length) * 100).toFixed(1))
+    : 0;
+
   return {
     instructor,
     lessons,
@@ -116,6 +164,12 @@ export function useInstructorDashboardViewModel({
       averageRating,
       totalDriveMinutes,
       upcomingLessons: upcomingLessons.length,
+      cancellationRate,
+    },
+    analytics: {
+      lessonsByMonth,
+      popularTimes,
+      ratingOverTime,
     },
     selectedDate,
     setSelectedDate,

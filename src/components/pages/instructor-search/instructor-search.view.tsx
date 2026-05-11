@@ -24,10 +24,11 @@ import {
   IconPhone,
   IconSearch,
   IconStar,
+  IconTrophy,
   IconUser,
 } from '@tabler/icons-react';
 import type { IInstructorDomainDTO } from '@/resources/services/instructor/dtos/instructor.domain.dto';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import type { IInstructorSearchViewProps } from './instructor-search.model';
 
 const CATEGORY_OPTIONS = [
@@ -115,6 +116,15 @@ export function InstructorSearchView({
 }: IInstructorSearchViewProps) {
   const [selectedInstructor, setSelectedInstructor] = useState<IInstructorDomainDTO | null>(null);
 
+  const topInstructors = useMemo(() => {
+    return [...instructors]
+      .filter((i) => i.rating !== undefined && (i.totalLessons ?? 0) > 0)
+      .sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0))
+      .slice(0, 3);
+  }, [instructors]);
+
+  const MEDAL_COLORS = ['#FFD700', '#C0C0C0', '#CD7F32'];
+
   return (
     <Container size="lg" py="xl">
       <Stack gap="xl">
@@ -173,6 +183,44 @@ export function InstructorSearchView({
           <Alert color="red" variant="light">
             {errorMessage}
           </Alert>
+        )}
+
+        {/* Ranking de instrutores */}
+        {!isPending && topInstructors.length > 0 && (
+          <Box>
+            <Group gap="xs" mb="md">
+              <IconTrophy size={20} color="#FFD700" />
+              <Title order={4}>Top Instrutores</Title>
+            </Group>
+            <SimpleGrid cols={{ base: 1, sm: 3 }} spacing="md">
+              {topInstructors.map((inst, index) => (
+                <Card
+                  key={inst.id}
+                  shadow="sm"
+                  radius="md"
+                  p="lg"
+                  withBorder
+                  style={{ borderColor: MEDAL_COLORS[index], borderWidth: 2, cursor: 'pointer' }}
+                  onClick={() => setSelectedInstructor(inst)}
+                >
+                  <Group gap="sm">
+                    <Text size="xl" fw={700} style={{ color: MEDAL_COLORS[index] }}>
+                      {index + 1}°
+                    </Text>
+                    <Stack gap={2} style={{ flex: 1 }}>
+                      <Text fw={600}>{inst.name}</Text>
+                      <Group gap="xs">
+                        <IconStar size={14} color="#FFD700" />
+                        <Text size="sm">{(inst.rating ?? 0).toFixed(1)} / 5</Text>
+                        <Text size="sm" c="dimmed">• {inst.totalLessons ?? 0} aulas</Text>
+                      </Group>
+                    </Stack>
+                  </Group>
+                </Card>
+              ))}
+            </SimpleGrid>
+            <Divider my="xl" />
+          </Box>
         )}
 
         {isPending ? (

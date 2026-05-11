@@ -25,6 +25,11 @@ import { useForm } from '@mantine/form';
 import { DatePickerInput } from '@mantine/dates';
 import dayjs from 'dayjs';
 import { IconBook, IconCalendar, IconChartBar, IconPlus, IconUser } from '@tabler/icons-react';
+import {
+  BarChart, Bar, LineChart, Line,
+  XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, Legend,
+  ResponsiveContainer, PieChart, Pie, Cell,
+} from 'recharts';
 import type { IStudentProfileViewProps } from './student-profile.model';
 import type { ILessonDomainDTO } from '@/resources/services/lesson/dtos/lesson.domain.dto';
 import type { IRescheduleLessonInput } from '@/resources/services/lesson';
@@ -314,6 +319,7 @@ export function StudentProfileView({
   updateStudent,
   isUpdating,
   stats,
+  analytics,
   instructors,
   bookedTimes,
   instructorVehicles,
@@ -673,6 +679,8 @@ export function StudentProfileView({
         <Tabs.Panel value="progress">
           <Stack gap="xl">
             <Title order={3}>Meu Progresso</Title>
+
+            {/* KPIs */}
             <SimpleGrid cols={{ base: 1, sm: 2, md: 5 }} spacing="md">
               <Paper shadow="xs" radius="md" p="xl" ta="center">
                 <Text size="xl" fw={700} c="blue">{stats.scheduledLessons}</Text>
@@ -691,10 +699,82 @@ export function StudentProfileView({
                 <Text size="sm" c="dimmed">Média de avaliação</Text>
               </Paper>
               <Paper shadow="xs" radius="md" p="xl" ta="center">
-                <Text size="xl" fw={700} c="violet">{stats.totalDriveMinutes}min</Text>
+                <Text size="xl" fw={700} c="violet">
+                  {Math.floor(stats.totalDriveMinutes / 60)}h {stats.totalDriveMinutes % 60}min
+                </Text>
                 <Text size="sm" c="dimmed">Tempo total de direção</Text>
               </Paper>
             </SimpleGrid>
+
+            {/* Distribuição de aulas */}
+            <SimpleGrid cols={{ base: 1, md: 2 }} spacing="xl">
+              <Paper shadow="xs" radius="md" p="xl">
+                <Title order={5} mb="md">Distribuição das aulas</Title>
+                {stats.completedLessons + stats.cancelledLessons + stats.scheduledLessons === 0 ? (
+                  <Text c="dimmed" ta="center" py="xl">Sem dados ainda</Text>
+                ) : (
+                  <ResponsiveContainer width="100%" height={250}>
+                    <PieChart>
+                      <Pie
+                        data={[
+                          { name: 'Concluídas', value: stats.completedLessons },
+                          { name: 'Agendadas', value: stats.scheduledLessons },
+                          { name: 'Canceladas', value: stats.cancelledLessons },
+                        ].filter((d) => d.value > 0)}
+                        cx="50%"
+                        cy="50%"
+                        outerRadius={80}
+                        label={({ name, percent }) => `${name} ${((percent ?? 0) * 100).toFixed(0)}%`}
+                        dataKey="value"
+                      >
+                        <Cell fill="#40c057" />
+                        <Cell fill="#228be6" />
+                        <Cell fill="#fa5252" />
+                      </Pie>
+                      <RechartsTooltip />
+                    </PieChart>
+                  </ResponsiveContainer>
+                )}
+              </Paper>
+
+              {/* Aulas por mês */}
+              <Paper shadow="xs" radius="md" p="xl">
+                <Title order={5} mb="md">Aulas por mês</Title>
+                {analytics.lessonsByMonth.length === 0 ? (
+                  <Text c="dimmed" ta="center" py="xl">Sem dados suficientes</Text>
+                ) : (
+                  <ResponsiveContainer width="100%" height={250}>
+                    <BarChart data={analytics.lessonsByMonth}>
+                      <CartesianGrid strokeDasharray="3 3" />
+                      <XAxis dataKey="month" />
+                      <YAxis allowDecimals={false} />
+                      <RechartsTooltip />
+                      <Legend />
+                      <Bar dataKey="concluidas" name="Concluídas" fill="#40c057" radius={[4, 4, 0, 0]} />
+                      <Bar dataKey="canceladas" name="Canceladas" fill="#fa5252" radius={[4, 4, 0, 0]} />
+                    </BarChart>
+                  </ResponsiveContainer>
+                )}
+              </Paper>
+            </SimpleGrid>
+
+            {/* Evolução da avaliação */}
+            <Paper shadow="xs" radius="md" p="xl">
+              <Title order={5} mb="md">Histórico de avaliações (notas dos instrutores)</Title>
+              {analytics.ratingHistory.length === 0 ? (
+                <Text c="dimmed" ta="center" py="xl">Nenhuma avaliação recebida ainda</Text>
+              ) : (
+                <ResponsiveContainer width="100%" height={300}>
+                  <LineChart data={analytics.ratingHistory}>
+                    <CartesianGrid strokeDasharray="3 3" />
+                    <XAxis dataKey="data" />
+                    <YAxis domain={[0, 10]} />
+                    <RechartsTooltip />
+                    <Line type="monotone" dataKey="nota" name="Nota" stroke="#228be6" strokeWidth={2} dot={{ r: 4 }} />
+                  </LineChart>
+                </ResponsiveContainer>
+              )}
+            </Paper>
           </Stack>
         </Tabs.Panel>
       </Tabs>

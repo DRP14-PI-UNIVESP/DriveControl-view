@@ -199,6 +199,34 @@ export function useStudentProfileViewModel({
       : 0;
   const totalDriveMinutes = completedLessons.reduce((sum, l) => sum + l.durationMinutes, 0);
 
+  // ── Análise de dados do aluno ──
+
+  // Aulas por mês
+  const lessonsByMonth = useMemo(() => {
+    const map: Record<string, { month: string; concluidas: number; canceladas: number }> = {};
+    lessons.forEach((l) => {
+      const month = dayjs(l.date).format('MMM/YY');
+      if (!map[month]) map[month] = { month, concluidas: 0, canceladas: 0 };
+      if (l.status === 'COMPLETED') map[month].concluidas++;
+      else if (l.status === 'CANCELLED') map[month].canceladas++;
+    });
+    return Object.values(map).sort((a, b) =>
+      dayjs(a.month, 'MMM/YY').valueOf() - dayjs(b.month, 'MMM/YY').valueOf(),
+    );
+  }, [lessons]);
+
+  // Evolução das notas recebidas do instrutor
+  const ratingHistory = useMemo(() => {
+    return completedLessons
+      .filter((l) => l.rating != null)
+      .sort((a, b) => a.date.localeCompare(b.date))
+      .map((l) => ({
+        data: dayjs(l.date).format('DD/MM'),
+        nota: l.rating!,
+        instrutor: l.instructorName,
+      }));
+  }, [completedLessons]);
+
   return {
     student,
     lessons,
@@ -210,6 +238,7 @@ export function useStudentProfileViewModel({
     updateStudent: updateMutation.mutate,
     isUpdating: updateMutation.isPending,
     stats: { scheduledLessons: scheduledLessons.length, completedLessons: completedLessons.length, cancelledLessons: cancelledLessons.length, averageRating, totalDriveMinutes },
+    analytics: { lessonsByMonth, ratingHistory },
     instructors,
     bookedTimes,
     instructorVehicles,

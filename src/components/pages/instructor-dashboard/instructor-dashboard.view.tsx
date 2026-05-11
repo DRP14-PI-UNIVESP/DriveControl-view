@@ -29,9 +29,15 @@ import {
   IconCalendar,
   IconChartBar,
   IconCheck,
+  IconReportAnalytics,
   IconShieldCheck,
   IconUser,
 } from '@tabler/icons-react';
+import {
+  BarChart, Bar, LineChart, Line,
+  XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, Legend,
+  ResponsiveContainer, PieChart, Pie, Cell,
+} from 'recharts';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ROUTES } from '@/constants/routes.constant';
 import type { IInstructorDashboardViewProps } from './instructor-dashboard.model';
@@ -205,6 +211,7 @@ export function InstructorDashboardView({
   completeLesson,
   isCompleting,
   stats,
+  analytics,
   selectedDate,
   setSelectedDate,
   calendarMonth,
@@ -237,6 +244,7 @@ export function InstructorDashboardView({
 
         <Tabs.List mb="xl">
           <Tabs.Tab value="dashboard" leftSection={<IconChartBar size={16} />}>Dashboard</Tabs.Tab>
+          <Tabs.Tab value="analytics" leftSection={<IconReportAnalytics size={16} />}>Análises</Tabs.Tab>
           <Tabs.Tab value="profile" leftSection={<IconUser size={16} />}>Perfil</Tabs.Tab>
           <Tabs.Tab value="calendar" leftSection={<IconCalendar size={16} />}>Agenda</Tabs.Tab>
           <Tabs.Tab value="lessons" leftSection={<IconBook size={16} />}>Aulas</Tabs.Tab>
@@ -276,6 +284,121 @@ export function InstructorDashboardView({
             <Paper shadow="xs" radius="md" p="xl" ta="center">
               <Text size="xl" fw={700} c="violet">{stats.totalDriveMinutes}min</Text>
               <Text size="sm" c="dimmed">Tempo total de aulas ministradas</Text>
+            </Paper>
+          </Stack>
+        </Tabs.Panel>
+
+        {/* Analytics Tab */}
+        <Tabs.Panel value="analytics">
+          <Stack gap="xl">
+            <Title order={3}>Análise de Dados</Title>
+
+            {/* KPIs resumo */}
+            <SimpleGrid cols={{ base: 1, sm: 3 }} spacing="md">
+              <Paper shadow="xs" radius="md" p="xl" ta="center">
+                <Text size="xl" fw={700} c={stats.cancellationRate > 30 ? 'red' : 'green'}>
+                  {stats.cancellationRate}%
+                </Text>
+                <Text size="sm" c="dimmed">Taxa de cancelamento</Text>
+              </Paper>
+              <Paper shadow="xs" radius="md" p="xl" ta="center">
+                <Text size="xl" fw={700} c="blue">
+                  {Math.floor(stats.totalDriveMinutes / 60)}h {stats.totalDriveMinutes % 60}min
+                </Text>
+                <Text size="sm" c="dimmed">Horas de aula ministradas</Text>
+              </Paper>
+              <Paper shadow="xs" radius="md" p="xl" ta="center">
+                <Text size="xl" fw={700} c="yellow">
+                  {stats.averageRating.toFixed(1)} / 10
+                </Text>
+                <Text size="sm" c="dimmed">Avaliação média dos alunos</Text>
+              </Paper>
+            </SimpleGrid>
+
+            {/* Aulas por mês */}
+            <Paper shadow="xs" radius="md" p="xl">
+              <Title order={5} mb="md">Aulas por mês (concluídas vs canceladas)</Title>
+              {analytics.lessonsByMonth.length === 0 ? (
+                <Text c="dimmed" ta="center" py="xl">Sem dados suficientes</Text>
+              ) : (
+                <ResponsiveContainer width="100%" height={300}>
+                  <BarChart data={analytics.lessonsByMonth}>
+                    <CartesianGrid strokeDasharray="3 3" />
+                    <XAxis dataKey="month" />
+                    <YAxis allowDecimals={false} />
+                    <RechartsTooltip />
+                    <Legend />
+                    <Bar dataKey="concluidas" name="Concluídas" fill="#40c057" radius={[4, 4, 0, 0]} />
+                    <Bar dataKey="canceladas" name="Canceladas" fill="#fa5252" radius={[4, 4, 0, 0]} />
+                  </BarChart>
+                </ResponsiveContainer>
+              )}
+            </Paper>
+
+            {/* Horários mais procurados */}
+            <Paper shadow="xs" radius="md" p="xl">
+              <Title order={5} mb="md">Horários mais procurados</Title>
+              {analytics.popularTimes.length === 0 ? (
+                <Text c="dimmed" ta="center" py="xl">Sem dados suficientes</Text>
+              ) : (
+                <ResponsiveContainer width="100%" height={300}>
+                  <BarChart data={analytics.popularTimes}>
+                    <CartesianGrid strokeDasharray="3 3" />
+                    <XAxis dataKey="horario" />
+                    <YAxis allowDecimals={false} />
+                    <RechartsTooltip />
+                    <Bar dataKey="aulas" name="Aulas" fill="#228be6" radius={[4, 4, 0, 0]} />
+                  </BarChart>
+                </ResponsiveContainer>
+              )}
+            </Paper>
+
+            {/* Evolução da avaliação */}
+            <Paper shadow="xs" radius="md" p="xl">
+              <Title order={5} mb="md">Evolução da avaliação dos alunos</Title>
+              {analytics.ratingOverTime.length === 0 ? (
+                <Text c="dimmed" ta="center" py="xl">Nenhuma avaliação recebida ainda</Text>
+              ) : (
+                <ResponsiveContainer width="100%" height={300}>
+                  <LineChart data={analytics.ratingOverTime}>
+                    <CartesianGrid strokeDasharray="3 3" />
+                    <XAxis dataKey="month" />
+                    <YAxis domain={[0, 5]} />
+                    <RechartsTooltip />
+                    <Line type="monotone" dataKey="media" name="Média" stroke="#f59f00" strokeWidth={2} dot={{ r: 4 }} />
+                  </LineChart>
+                </ResponsiveContainer>
+              )}
+            </Paper>
+
+            {/* Distribuição de status */}
+            <Paper shadow="xs" radius="md" p="xl">
+              <Title order={5} mb="md">Distribuição de aulas por status</Title>
+              {stats.totalLessons + stats.cancelledLessons === 0 ? (
+                <Text c="dimmed" ta="center" py="xl">Sem dados suficientes</Text>
+              ) : (
+                <ResponsiveContainer width="100%" height={300}>
+                  <PieChart>
+                    <Pie
+                      data={[
+                        { name: 'Concluídas', value: stats.completedLessons },
+                        { name: 'Agendadas', value: stats.upcomingLessons },
+                        { name: 'Canceladas', value: stats.cancelledLessons },
+                      ].filter((d) => d.value > 0)}
+                      cx="50%"
+                      cy="50%"
+                      outerRadius={100}
+                      label={({ name, percent }) => `${name} ${((percent ?? 0) * 100).toFixed(0)}%`}
+                      dataKey="value"
+                    >
+                      <Cell fill="#40c057" />
+                      <Cell fill="#228be6" />
+                      <Cell fill="#fa5252" />
+                    </Pie>
+                    <RechartsTooltip />
+                  </PieChart>
+                </ResponsiveContainer>
+              )}
             </Paper>
           </Stack>
         </Tabs.Panel>
