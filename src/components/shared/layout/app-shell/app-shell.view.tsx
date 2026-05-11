@@ -1,5 +1,7 @@
-import { AppShell, Burger, Button, Group, NavLink, Text } from '@mantine/core';
+import { AppShell, ActionIcon, Burger, Button, Group, NavLink, Text, Tooltip } from '@mantine/core';
+import { IconTextIncrease, IconTextDecrease } from '@tabler/icons-react';
 import { Link, useLocation } from 'react-router-dom';
+import { useAccessibility } from '@/contexts/accessibility/use-accessibility.hook';
 import type { IAppShellViewProps } from './app-shell.model';
 
 export function AppShellView({
@@ -11,6 +13,7 @@ export function AppShellView({
   children,
 }: IAppShellViewProps) {
   const location = useLocation();
+  const { fontSize, increaseFontSize, decreaseFontSize } = useAccessibility();
 
   return (
     <AppShell
@@ -30,23 +33,46 @@ export function AppShellView({
               onClick={toggleMobileNav}
               hiddenFrom="sm"
               size="sm"
+              aria-label="Abrir menu de navegação"
             />
             <Text fw={700} size="lg" c="blue">
               DriveControl
             </Text>
           </Group>
-          <Group>
-            <Text size="sm" c="dimmed">
+          <Group gap="xs">
+            <Tooltip label="Diminuir fonte (A-)" position="bottom">
+              <ActionIcon
+                variant="subtle"
+                size="md"
+                onClick={decreaseFontSize}
+                disabled={fontSize === 'small'}
+                aria-label="Diminuir tamanho da fonte"
+              >
+                <IconTextDecrease size={18} />
+              </ActionIcon>
+            </Tooltip>
+            <Tooltip label="Aumentar fonte (A+)" position="bottom">
+              <ActionIcon
+                variant="subtle"
+                size="md"
+                onClick={increaseFontSize}
+                disabled={fontSize === 'large'}
+                aria-label="Aumentar tamanho da fonte"
+              >
+                <IconTextIncrease size={18} />
+              </ActionIcon>
+            </Tooltip>
+            <Text size="sm" c="dimmed" visibleFrom="xs">
               {user?.name}
             </Text>
-            <Button variant="subtle" size="xs" onClick={handleSignout}>
+            <Button variant="subtle" size="xs" onClick={handleSignout} aria-label="Sair da conta">
               Sair
             </Button>
           </Group>
         </Group>
       </AppShell.Header>
 
-      <AppShell.Navbar p="md">
+      <AppShell.Navbar p="md" aria-label="Menu principal">
         {navLinks.map((link) => (
           <NavLink
             key={link.href}
@@ -58,7 +84,7 @@ export function AppShellView({
         ))}
       </AppShell.Navbar>
 
-      <AppShell.Main>{children}</AppShell.Main>
+      <AppShell.Main component="main" id="main-content">{children}</AppShell.Main>
     </AppShell>
   );
 }

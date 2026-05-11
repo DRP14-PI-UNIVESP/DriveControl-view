@@ -9,7 +9,75 @@
   padding: 0;
 }
 
+html {
+  font-size: 16px;
+}
+
 body {
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
+}
+
+/* ── Acessibilidade: foco visível para navegação por teclado ── */
+:focus-visible {
+  outline: 3px solid #4282ff;
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* Remove outline em cliques de mouse (só mostra para Tab) */
+:focus:not(:focus-visible) {
+  outline: none;
+}
+
+/* ── Responsividade: melhorias gerais ── */
+img, picture, video, canvas, svg {
+  max-width: 100%;
+  height: auto;
+}
+
+/* Inputs e botões respeitam o tamanho de fonte do root */
+input, button, textarea, select {
+  font: inherit;
+}
+
+/* Containers não estourem em telas pequenas */
+.mantine-AppShell-main {
+  max-width: 100vw;
+  overflow-x: hidden;
+}
+
+/* Cards responsivos em grid */
+@media (max-width: 576px) {
+  .mantine-SimpleGrid-root {
+    grid-template-columns: 1fr !important;
+  }
+
+  .mantine-Modal-content {
+    margin: 8px;
+    max-height: calc(100vh - 16px);
+  }
+
+  .mantine-Group-root {
+    flex-wrap: wrap;
+  }
+}
+
+/* Skip link para navegação por teclado */
+.skip-link {
+  position: absolute;
+  top: -40px;
+  left: 16px;
+  background: #1a6edb;
+  color: white;
+  padding: 8px 16px;
+  border-radius: 0 0 8px 8px;
+  z-index: 10000;
+  font-weight: 600;
+  text-decoration: none;
+  transition: top 0.2s;
+}
+
+.skip-link:focus {
+  top: 0;
 }

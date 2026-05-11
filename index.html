@@ -1,13 +1,31 @@
 <!doctype html>
-<html lang="en">
+<html lang="pt-BR">
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>drivecontrolview</title>
+    <title>DriveControl</title>
   </head>
   <body>
+    <a href="#main-content" class="skip-link" id="skip-link">Pular para o conteúdo principal</a>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
+    <script>
+      document.getElementById('skip-link').addEventListener('click', function(e) {
+        e.preventDefault();
+        var el = document.getElementById('main-content')
+          || document.querySelector('main')
+          || document.querySelector('form')
+          || document.querySelector('[role="main"]')
+          || document.querySelector('.mantine-AppShell-main')
+          || document.querySelector('.mantine-Container-root')
+          || document.getElementById('root').firstElementChild;
+        if (el) {
+          el.setAttribute('tabindex', '-1');
+          el.focus();
+          el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      });
+    </script>
   </body>
 </html>

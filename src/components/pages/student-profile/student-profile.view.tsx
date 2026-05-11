@@ -7,7 +7,6 @@ import {
   Group,
   Modal,
   MultiSelect,
-  NumberInput,
   Paper,
   Rating,
   Select,
@@ -25,7 +24,14 @@ import { useState } from 'react';
 import { useForm } from '@mantine/form';
 import { DatePickerInput } from '@mantine/dates';
 import dayjs from 'dayjs';
+import { useSearchParams } from 'react-router-dom';
 import { IconBook, IconCalendar, IconChartBar, IconPlus, IconUser } from '@tabler/icons-react';
+import { maskPlate, maskRENAVAM } from '@/lib/masks';
+import {
+  BarChart, Bar, LineChart, Line,
+  XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, Legend,
+  ResponsiveContainer, PieChart, Pie, Cell,
+} from 'recharts';
 import type { IStudentProfileViewProps } from './student-profile.model';
 import type { ILessonDomainDTO } from '@/resources/services/lesson/dtos/lesson.domain.dto';
 import type { IRescheduleLessonInput } from '@/resources/services/lesson';
@@ -122,19 +128,27 @@ function RegisterVehicleModal({
       categories: [] as string[],
     },
     validate: {
-      plate: (v) => (!v ? 'Obrigatório' : null),
-      renavam: (v) => (!v ? 'Obrigatório' : null),
-      brand: (v) => (!v ? 'Obrigatório' : null),
-      model: (v) => (!v ? 'Obrigatório' : null),
-      color: (v) => (!v ? 'Obrigatório' : null),
-      categories: (v) => (v.length === 0 ? 'Selecione ao menos uma categoria' : null),
+      plate: (v) => {
+        if (!v.trim()) return 'Informe a placa.';
+        if (v.length !== 7) return 'A placa deve conter 7 caracteres (ex: ABC1D23).';
+        return null;
+      },
+      renavam: (v) => {
+        if (!v.trim()) return 'Informe o RENAVAM.';
+        if (v.length < 9 || v.length > 11) return 'O RENAVAM deve ter entre 9 e 11 dígitos.';
+        return null;
+      },
+      brand: (v) => (!v.trim() ? 'Informe a marca.' : null),
+      model: (v) => (!v.trim() ? 'Informe o modelo.' : null),
+      color: (v) => (!v.trim() ? 'Informe a cor.' : null),
+      categories: (v) => (v.length === 0 ? 'Selecione ao menos uma categoria.' : null),
     },
   });
 
   const handleSubmit = form.onSubmit((values) => {
     if (!studentId) return;
     onRegister({
-      plate: values.plate,
+      plate: values.plate.toUpperCase().trim(),
       renavam: values.renavam,
       brand: values.brand,
       model: values.model,
@@ -152,8 +166,20 @@ function RegisterVehicleModal({
       <form onSubmit={handleSubmit}>
         <Stack gap="md">
           <Group grow>
-            <TextInput label="Placa" placeholder="ABC1234" {...form.getInputProps('plate')} />
-            <TextInput label="RENAVAM" placeholder="00000000000" {...form.getInputProps('renavam')} />
+            <TextInput
+              label="Placa"
+              placeholder="ABC1D23"
+              maxLength={7}
+              {...form.getInputProps('plate')}
+              onChange={(e) => form.setFieldValue('plate', maskPlate(e.target.value))}
+            />
+            <TextInput
+              label="RENAVAM"
+              placeholder="00000000000"
+              maxLength={11}
+              {...form.getInputProps('renavam')}
+              onChange={(e) => form.setFieldValue('renavam', maskRENAVAM(e.target.value))}
+            />
           </Group>
           <Group grow>
             <TextInput label="Marca" placeholder="Ex: Chevrolet" {...form.getInputProps('brand')} />
@@ -315,6 +341,7 @@ export function StudentProfileView({
   updateStudent,
   isUpdating,
   stats,
+  analytics,
   instructors,
   bookedTimes,
   instructorVehicles,
@@ -355,6 +382,20 @@ export function StudentProfileView({
   ratingLessonId,
   setRatingLessonId,
 }: IStudentProfileViewProps) {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const activeTab = searchParams.get('tab') ?? 'profile';
+
+  // Pré-selecionar instrutor se veio pela URL (ex: ?instructorId=xxx&tab=schedule)
+  const urlInstructorId = searchParams.get('instructorId');
+  const [didApplyUrlInstructor, setDidApplyUrlInstructor] = useState(false);
+  if (urlInstructorId && !didApplyUrlInstructor && instructors.length > 0) {
+    const found = instructors.find((i) => i.id === urlInstructorId);
+    if (found) {
+      setSelectedBookingInstructorId(found.id);
+      setDidApplyUrlInstructor(true);
+    }
+  }
+
   const bookingForm = useForm({
     initialValues: {
       startTime: '08:00',
@@ -441,7 +482,7 @@ export function StudentProfileView({
         isRating={isRating}
       />
 
-      <Tabs defaultValue="profile">
+      <Tabs value={activeTab} onChange={(tab) => setSearchParams(tab ? { tab } : {})}>
         <Tabs.List mb="xl">
           <Tabs.Tab value="profile" leftSection={<IconUser size={16} />}>Perfil</Tabs.Tab>
           <Tabs.Tab value="schedule" leftSection={<IconCalendar size={16} />}>Agendar Aula</Tabs.Tab>
@@ -674,6 +715,8 @@ export function StudentProfileView({
         <Tabs.Panel value="progress">
           <Stack gap="xl">
             <Title order={3}>Meu Progresso</Title>
+
+            {/* KPIs */}
             <SimpleGrid cols={{ base: 1, sm: 2, md: 5 }} spacing="md">
               <Paper shadow="xs" radius="md" p="xl" ta="center">
                 <Text size="xl" fw={700} c="blue">{stats.scheduledLessons}</Text>
@@ -692,10 +735,82 @@ export function StudentProfileView({
                 <Text size="sm" c="dimmed">Média de avaliação</Text>
               </Paper>
               <Paper shadow="xs" radius="md" p="xl" ta="center">
-                <Text size="xl" fw={700} c="violet">{stats.totalDriveMinutes}min</Text>
+                <Text size="xl" fw={700} c="violet">
+                  {Math.floor(stats.totalDriveMinutes / 60)}h {stats.totalDriveMinutes % 60}min
+                </Text>
                 <Text size="sm" c="dimmed">Tempo total de direção</Text>
               </Paper>
             </SimpleGrid>
+
+            {/* Distribuição de aulas */}
+            <SimpleGrid cols={{ base: 1, md: 2 }} spacing="xl">
+              <Paper shadow="xs" radius="md" p="xl">
+                <Title order={5} mb="md">Distribuição das aulas</Title>
+                {stats.completedLessons + stats.cancelledLessons + stats.scheduledLessons === 0 ? (
+                  <Text c="dimmed" ta="center" py="xl">Sem dados ainda</Text>
+                ) : (
+                  <ResponsiveContainer width="100%" height={250}>
+                    <PieChart>
+                      <Pie
+                        data={[
+                          { name: 'Concluídas', value: stats.completedLessons },
+                          { name: 'Agendadas', value: stats.scheduledLessons },
+                          { name: 'Canceladas', value: stats.cancelledLessons },
+                        ].filter((d) => d.value > 0)}
+                        cx="50%"
+                        cy="50%"
+                        outerRadius={80}
+                        label={({ name, percent }) => `${name} ${((percent ?? 0) * 100).toFixed(0)}%`}
+                        dataKey="value"
+                      >
+                        <Cell fill="#40c057" />
+                        <Cell fill="#228be6" />
+                        <Cell fill="#fa5252" />
+                      </Pie>
+                      <RechartsTooltip />
+                    </PieChart>
+                  </ResponsiveContainer>
+                )}
+              </Paper>
+
+              {/* Aulas por mês */}
+              <Paper shadow="xs" radius="md" p="xl">
+                <Title order={5} mb="md">Aulas por mês</Title>
+                {analytics.lessonsByMonth.length === 0 ? (
+                  <Text c="dimmed" ta="center" py="xl">Sem dados suficientes</Text>
+                ) : (
+                  <ResponsiveContainer width="100%" height={250}>
+                    <BarChart data={analytics.lessonsByMonth}>
+                      <CartesianGrid strokeDasharray="3 3" />
+                      <XAxis dataKey="month" />
+                      <YAxis allowDecimals={false} />
+                      <RechartsTooltip />
+                      <Legend />
+                      <Bar dataKey="concluidas" name="Concluídas" fill="#40c057" radius={[4, 4, 0, 0]} />
+                      <Bar dataKey="canceladas" name="Canceladas" fill="#fa5252" radius={[4, 4, 0, 0]} />
+                    </BarChart>
+                  </ResponsiveContainer>
+                )}
+              </Paper>
+            </SimpleGrid>
+
+            {/* Evolução da avaliação */}
+            <Paper shadow="xs" radius="md" p="xl">
+              <Title order={5} mb="md">Histórico de avaliações (notas dos instrutores)</Title>
+              {analytics.ratingHistory.length === 0 ? (
+                <Text c="dimmed" ta="center" py="xl">Nenhuma avaliação recebida ainda</Text>
+              ) : (
+                <ResponsiveContainer width="100%" height={300}>
+                  <LineChart data={analytics.ratingHistory}>
+                    <CartesianGrid strokeDasharray="3 3" />
+                    <XAxis dataKey="data" />
+                    <YAxis domain={[0, 10]} />
+                    <RechartsTooltip />
+                    <Line type="monotone" dataKey="nota" name="Nota" stroke="#228be6" strokeWidth={2} dot={{ r: 4 }} />
+                  </LineChart>
+                </ResponsiveContainer>
+              )}
+            </Paper>
           </Stack>
         </Tabs.Panel>
       </Tabs>

@@ -16,6 +16,14 @@ export const signupInstructorValidationSchema = z
   .refine((data) => data.password === data.confirmPassword, {
     message: 'As senhas não coincidem',
     path: ['confirmPassword'],
+  })
+  .refine((data) => !data.phone || data.phone.replace(/\D/g, '').length === 11, {
+    message: 'Telefone deve ter 11 dígitos (DDD + número)',
+    path: ['phone'],
+  })
+  .refine((data) => !data.zipCode || data.zipCode.replace(/\D/g, '').length === 8, {
+    message: 'CEP deve ter 8 dígitos',
+    path: ['zipCode'],
   });
 
 export type ISignupInstructorFormValues = z.infer<typeof signupInstructorValidationSchema>;
