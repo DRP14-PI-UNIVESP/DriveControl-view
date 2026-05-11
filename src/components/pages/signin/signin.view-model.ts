@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useForm } from '@mantine/form';
-import { zodResolver } from 'mantine-form-zod-resolver';
+import { zod4Resolver as zodResolver } from 'mantine-form-zod-resolver';
 import { signinValidationSchema } from './signin.model';
 import type { ISigninFormValues, ISigninPageProps } from './signin.model';
 

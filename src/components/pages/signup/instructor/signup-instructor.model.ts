@@ -9,19 +9,21 @@ export const signupInstructorValidationSchema = z
     confirmPassword: z.string(),
     licenseNumber: z.string().min(9, 'Número de CNH inválido'),
     categories: z.array(z.string()).min(1, 'Selecione ao menos uma categoria'),
-    phone: z.string().optional().refine(
-      (val) => !val || val.replace(/\D/g, '').length === 11,
-      'Telefone deve ter 11 dígitos (DDD + número)',
-    ),
-    zipCode: z.string().optional().refine(
-      (val) => !val || val.replace(/\D/g, '').length === 8,
-      'CEP deve ter 8 dígitos',
-    ),
+    phone: z.string().optional(),
+    zipCode: z.string().optional(),
     street: z.string().optional(),
   })
   .refine((data) => data.password === data.confirmPassword, {
     message: 'As senhas não coincidem',
     path: ['confirmPassword'],
+  })
+  .refine((data) => !data.phone || data.phone.replace(/\D/g, '').length === 11, {
+    message: 'Telefone deve ter 11 dígitos (DDD + número)',
+    path: ['phone'],
+  })
+  .refine((data) => !data.zipCode || data.zipCode.replace(/\D/g, '').length === 8, {
+    message: 'CEP deve ter 8 dígitos',
+    path: ['zipCode'],
   });
 
 export type ISignupInstructorFormValues = z.infer<typeof signupInstructorValidationSchema>;
