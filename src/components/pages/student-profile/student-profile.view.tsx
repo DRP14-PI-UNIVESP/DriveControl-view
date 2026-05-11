@@ -24,7 +24,9 @@ import { useState } from 'react';
 import { useForm } from '@mantine/form';
 import { DatePickerInput } from '@mantine/dates';
 import dayjs from 'dayjs';
+import { useSearchParams } from 'react-router-dom';
 import { IconBook, IconCalendar, IconChartBar, IconPlus, IconUser } from '@tabler/icons-react';
+import { maskPlate, maskRENAVAM } from '@/lib/masks';
 import {
   BarChart, Bar, LineChart, Line,
   XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, Legend,
@@ -126,19 +128,27 @@ function RegisterVehicleModal({
       categories: [] as string[],
     },
     validate: {
-      plate: (v) => (!v ? 'Obrigatório' : null),
-      renavam: (v) => (!v ? 'Obrigatório' : null),
-      brand: (v) => (!v ? 'Obrigatório' : null),
-      model: (v) => (!v ? 'Obrigatório' : null),
-      color: (v) => (!v ? 'Obrigatório' : null),
-      categories: (v) => (v.length === 0 ? 'Selecione ao menos uma categoria' : null),
+      plate: (v) => {
+        if (!v.trim()) return 'Informe a placa.';
+        if (v.length !== 7) return 'A placa deve conter 7 caracteres (ex: ABC1D23).';
+        return null;
+      },
+      renavam: (v) => {
+        if (!v.trim()) return 'Informe o RENAVAM.';
+        if (v.length < 9 || v.length > 11) return 'O RENAVAM deve ter entre 9 e 11 dígitos.';
+        return null;
+      },
+      brand: (v) => (!v.trim() ? 'Informe a marca.' : null),
+      model: (v) => (!v.trim() ? 'Informe o modelo.' : null),
+      color: (v) => (!v.trim() ? 'Informe a cor.' : null),
+      categories: (v) => (v.length === 0 ? 'Selecione ao menos uma categoria.' : null),
     },
   });
 
   const handleSubmit = form.onSubmit((values) => {
     if (!studentId) return;
     onRegister({
-      plate: values.plate,
+      plate: values.plate.toUpperCase().trim(),
       renavam: values.renavam,
       brand: values.brand,
       model: values.model,
@@ -156,8 +166,20 @@ function RegisterVehicleModal({
       <form onSubmit={handleSubmit}>
         <Stack gap="md">
           <Group grow>
-            <TextInput label="Placa" placeholder="ABC1234" {...form.getInputProps('plate')} />
-            <TextInput label="RENAVAM" placeholder="00000000000" {...form.getInputProps('renavam')} />
+            <TextInput
+              label="Placa"
+              placeholder="ABC1D23"
+              maxLength={7}
+              {...form.getInputProps('plate')}
+              onChange={(e) => form.setFieldValue('plate', maskPlate(e.target.value))}
+            />
+            <TextInput
+              label="RENAVAM"
+              placeholder="00000000000"
+              maxLength={11}
+              {...form.getInputProps('renavam')}
+              onChange={(e) => form.setFieldValue('renavam', maskRENAVAM(e.target.value))}
+            />
           </Group>
           <Group grow>
             <TextInput label="Marca" placeholder="Ex: Chevrolet" {...form.getInputProps('brand')} />
@@ -360,6 +382,20 @@ export function StudentProfileView({
   ratingLessonId,
   setRatingLessonId,
 }: IStudentProfileViewProps) {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const activeTab = searchParams.get('tab') ?? 'profile';
+
+  // Pré-selecionar instrutor se veio pela URL (ex: ?instructorId=xxx&tab=schedule)
+  const urlInstructorId = searchParams.get('instructorId');
+  const [didApplyUrlInstructor, setDidApplyUrlInstructor] = useState(false);
+  if (urlInstructorId && !didApplyUrlInstructor && instructors.length > 0) {
+    const found = instructors.find((i) => i.id === urlInstructorId);
+    if (found) {
+      setSelectedBookingInstructorId(found.id);
+      setDidApplyUrlInstructor(true);
+    }
+  }
+
   const bookingForm = useForm({
     initialValues: {
       startTime: '08:00',
@@ -446,7 +482,7 @@ export function StudentProfileView({
         isRating={isRating}
       />
 
-      <Tabs defaultValue="profile">
+      <Tabs value={activeTab} onChange={(tab) => setSearchParams(tab ? { tab } : {})}>
         <Tabs.List mb="xl">
           <Tabs.Tab value="profile" leftSection={<IconUser size={16} />}>Perfil</Tabs.Tab>
           <Tabs.Tab value="schedule" leftSection={<IconCalendar size={16} />}>Agendar Aula</Tabs.Tab>

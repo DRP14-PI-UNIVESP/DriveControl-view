@@ -19,6 +19,7 @@ import {
 } from '@mantine/core';
 import {
   IconBook,
+  IconCalendar,
   IconMail,
   IconMapPin,
   IconPhone,
@@ -27,6 +28,8 @@ import {
   IconTrophy,
   IconUser,
 } from '@tabler/icons-react';
+import { useNavigate } from 'react-router-dom';
+import { ROUTES } from '@/constants/routes.constant';
 import type { IInstructorDomainDTO } from '@/resources/services/instructor/dtos/instructor.domain.dto';
 import { useMemo, useState } from 'react';
 import type { IInstructorSearchViewProps } from './instructor-search.model';
@@ -43,9 +46,11 @@ const CATEGORY_OPTIONS = [
 function InstructorProfileModal({
   instructor,
   onClose,
+  onSchedule,
 }: {
   instructor: IInstructorDomainDTO | null;
   onClose: () => void;
+  onSchedule: (instructorId: string) => void;
 }) {
   return (
     <Modal opened={!!instructor} onClose={onClose} title="Perfil do Instrutor" size="md">
@@ -94,6 +99,15 @@ function InstructorProfileModal({
               </Group>
             )}
           </Stack>
+
+          <Button
+            fullWidth
+            mt="sm"
+            leftSection={<IconCalendar size={16} />}
+            onClick={() => onSchedule(instructor.id)}
+          >
+            Agendar aula com este instrutor
+          </Button>
         </Stack>
       )}
     </Modal>
@@ -114,7 +128,13 @@ export function InstructorSearchView({
   applyFilters,
   errorMessage,
 }: IInstructorSearchViewProps) {
+  const navigate = useNavigate();
   const [selectedInstructor, setSelectedInstructor] = useState<IInstructorDomainDTO | null>(null);
+
+  const handleSchedule = (instructorId: string) => {
+    setSelectedInstructor(null);
+    void navigate(`${ROUTES.STUDENT_PROFILE}?tab=schedule&instructorId=${instructorId}`);
+  };
 
   const topInstructors = useMemo(() => {
     return [...instructors]
@@ -292,6 +312,7 @@ export function InstructorSearchView({
       <InstructorProfileModal
         instructor={selectedInstructor}
         onClose={() => setSelectedInstructor(null)}
+        onSchedule={handleSchedule}
       />
     </Container>
   );
