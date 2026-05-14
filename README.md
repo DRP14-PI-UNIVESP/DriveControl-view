@@ -12,7 +12,7 @@ O **DriveControl** é uma plataforma que centraliza o processo de aprendizado pa
 - Alunos podem **buscar instrutores** disponíveis
 - Instrutores gerenciam seu **dashboard** com métricas, agendamentos e veículos
 - Acompanhar o histórico e progresso de aulas
-- Integração planejada com dispositivos **IoT** e sistema **DETRAN**
+- **Análise de dados** de desempenho e integração planejada com sistema **DETRAN**
 
 ---
 
@@ -155,6 +155,34 @@ src/
 ├── routes/             # Definição de rotas
 └── types/              # Tipos e enums globais
 ```
+
+---
+
+## 🚀 Deploy
+
+A aplicação está em produção:
+
+- **Frontend:** [https://drive-control-two.vercel.app](https://drive-control-two.vercel.app)
+- **API (backend):** [https://drivecontrol-api.onrender.com](https://drivecontrol-api.onrender.com)
+
+### Vercel
+
+O deploy é automático a cada push na branch `main`. Configuração:
+
+| Setting | Valor |
+|---|---|
+| Framework Preset | Vite |
+| Build Command | `npm run build` (padrão) |
+| Output Directory | `dist` (padrão) |
+| Install Command | `npm install` (padrão) |
+
+### Variáveis de ambiente em produção
+
+| Variável | Valor |
+|---|---|
+| `VITE_API_URL` | URL da API em produção (`https://drivecontrol-api.onrender.com`) |
+
+> ⚠️ A primeira requisição após ~15 minutos de inatividade pode demorar 30-50s, pois o backend hiberna no plano free do Render.
 
 ---
 

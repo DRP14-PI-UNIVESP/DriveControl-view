@@ -91,8 +91,8 @@ export function LandingView({
             </Text>
           </Title>
           <Text size="lg" c="dimmed" ta="center" maw={600}>
-            Gerencie aulas de direção de forma profissional. Agendamento, controle de veículos,
-            registro de desempenho e integração com IoT em um único lugar.
+            Gerencie aulas de direção de forma profissional. Agendamento, controle de veículos
+            e análise de dados de desempenho em um único lugar.
           </Text>
           <Flex gap="md" wrap="wrap" justify="center">
             <Button size="lg" onClick={handleGoToSignupStudent}>

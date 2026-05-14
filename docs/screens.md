@@ -514,7 +514,7 @@ Wrapper do `TextInput` do Mantine integrado com `useForm`.
 | Status | Cor | Descrição |
 |---|---|---|
 | `SCHEDULED` | Azul | Aula agendada, ainda não realizada |
-| `IN_PROGRESS` | Amarelo | Aula em andamento (integração IoT) |
+| `IN_PROGRESS` | Amarelo | Aula em andamento |
 | `COMPLETED` | Verde | Aula concluída e registrada pelo instrutor |
 | `CANCELLED` | Vermelho | Aula cancelada |
 
